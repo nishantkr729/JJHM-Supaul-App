@@ -506,7 +506,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     <div class="missionname rise d1" lang="hi"><span class="mn-jal">जल</span>-<span class="mn-jeevan">जीवन</span>-<span class="mn-hariyali">हरियाली</span> <span class="mn-abhiyan">अभियान</span></div>
     <div class="kicker rise d1">Jal Jeevan Hariyali Mission · Supaul District · Bihar</div>
     <h1 class="rise d2">Every number, <em>right in your phone.</em></h1>
-    <p class="sub rise d3">District progress for FY 2026–27 — no laptop, no hunting through sheets. Pick a component, pick a block, get the answer.</p>
+    <p class="sub rise d3">District progress for FY 2026–27 — no laptop, no hunting through sheets. Pick a component, pick a department, pick a block, get the answer.</p>
     <div class="hero-stats rise d4">
       <div class="hstat"><div class="v num" id="hs-cum">0</div><div class="l">Total made till date</div></div>
       <div class="hstat"><div class="v num" id="hs-aot">0</div><div class="l">Made this FY 2026–27</div></div>
@@ -515,67 +515,90 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     </div>
     <div class="howto rise d5" aria-label="How it works">
       <span class="step"><b>1</b> Component</span><span class="arr">→</span>
-      <span class="step"><b>2</b> Block / Place</span><span class="arr">→</span>
-      <span class="step"><b>3</b> Department</span><span class="arr">→</span>
+      <span class="step"><b>2</b> Department</span><span class="arr">→</span>
+      <span class="step"><b>3</b> Block / Place</span><span class="arr">→</span>
       <span class="step"><b>4</b> Answer + screenshot card</span>
     </div>
   </section>
 
   <div class="sec-head">
     <h2>Step 1 — Choose a component</h2>
-    <span class="hint" id="comp-count-hint">9 components · tap one to see its blocks</span>
+    <span class="hint" id="comp-count-hint">9 components · tap one to see its departments</span>
   </div>
   <div class="searchbar">
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
     <input id="comp-search" type="search" placeholder="Search — try “soakpit”, “pond”, “solar”…" autocomplete="off" aria-label="Search components" />
   </div>
-  <p class="tryline">Someone asking about Nirmali soakpits? <button type="button" id="try-nirmali">Try it: Soakpit → Nirmali → pick RDD → 19 made this year</button></p>
+  <p class="tryline">Someone asking about Nirmali soakpits? <button type="button" id="try-nirmali">Try it: Soakpit → RDD → Nirmali → 19 made this year</button></p>
   <div class="comp-grid" id="comp-grid"></div>
   <div class="empty-msg" id="comp-empty" hidden>No component matches that search. Try “pond”, “well”, “RWH” or “plantation”.</div>
 
   <footer>Source: live Google Sheet — JJHM_26-27 Master_Data, District Supaul, FY 2026–27 (built-in saved copy of 228 rows is used only if the sheet can't be reached). “Made this FY” = Achievement (AOT) in 2026–27. Targets: T1 = Patna target, T2 = Operational target. Where the sheet sets no target, the app says “No target set”. <a href="https://docs.google.com/spreadsheets/d/1EPtBeTEZSgZamkM3NJTrK0jY_r9B16IjGGNEcJYY5l0/edit?usp=sharing" target="_blank" rel="noopener">Open the Google Sheet</a> to edit the data — the app picks up changes on next load or Refresh.</footer>
 </main>
 
-<!-- ============ VIEW: PLACES ============ -->
-<main class="wrap" id="view-places" hidden>
+<!-- ============ VIEW: DEPARTMENTS (Step 2) ============ -->
+<main class="wrap" id="view-depts" hidden>
   <div class="crumb">
     <button class="backbtn" type="button" data-nav="home"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Components</button>
-    <span class="path"><b id="crumb-comp">Component</b> → Block / Place → Department → Data</span>
+    <span class="path"><b id="crumb-comp-deptstep">Component</b> → Department → Block / Place → Data</span>
+  </div>
+  <div class="view-head">
+    <h2 id="depts-title">Choose a department</h2>
+    <p id="depts-sub"></p>
+  </div>
+  <div class="sec-head"><h2>Step 2 — Choose a department</h2><span class="hint">All 12 departments are listed — even those with no data for this component</span></div>
+  <div class="place-list" id="dept-pick-list" style="grid-template-columns:1fr"></div>
+</main>
+
+<!-- ============ VIEW: NO DATA ============ -->
+<main class="wrap" id="view-nodata" hidden>
+  <div class="crumb">
+    <button class="backbtn" type="button" id="back-from-nodata"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Departments</button>
+    <span class="path"><b id="crumb-comp-nodata"></b> → <b id="crumb-dept-nodata"></b> → No data</span>
+  </div>
+  <div class="view-head">
+    <h2 id="nodata-title">No data</h2>
+    <p id="nodata-sub"></p>
+  </div>
+  <div class="empty-msg" id="nodata-msg" style="text-align:left;padding:22px"></div>
+  <div class="actions-row" style="margin-top:16px">
+    <button class="btn-primary" type="button" id="nodata-back-btn">◀ Back to departments</button>
+    <button class="btn-ghost" type="button" id="nodata-combined-btn">📊 See all departments combined</button>
+  </div>
+</main>
+
+<!-- ============ VIEW: PLACES (Step 3) ============ -->
+<main class="wrap" id="view-places" hidden>
+  <div class="crumb">
+    <button class="backbtn" type="button" id="back-to-depts"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Departments</button>
+    <span class="path"><b id="crumb-comp" data-jump="depts" title="Jump back to departments"></b> → <b id="crumb-dept-places"></b> → Block / Place → Data</span>
   </div>
   <div class="view-head">
     <h2 id="places-title">Component</h2>
     <p id="places-sub"></p>
   </div>
   <div class="dist-strip" id="dist-strip"></div>
-  <div class="sec-head"><h2>Step 2 — Choose a block / place</h2></div>
+  <div class="sec-head"><h2>Step 3 — Choose a block / place</h2></div>
   <div class="searchbar">
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
     <input id="place-search" type="search" placeholder="Search blocks — try “nirmali”…" autocomplete="off" aria-label="Search blocks and places" />
   </div>
   <div id="place-groups"></div>
-  <div class="empty-msg" id="place-empty" hidden>No block or place matches that search for this component.</div>
-</main>
-
-<!-- ============ VIEW: DEPARTMENTS ============ -->
-<main class="wrap" id="view-depts" hidden>
-  <div class="crumb">
-    <button class="backbtn" type="button" id="back-to-places2"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> All blocks</button>
-    <span class="path"><b id="crumb-comp3" data-jump="places" title="Jump back to blocks"></b> → <b id="crumb-place3"></b> → Department → Data</span>
-  </div>
-  <div class="view-head">
-    <h2 id="depts-title">Choose a department</h2>
-    <p id="depts-sub"></p>
-  </div>
-  <div class="sec-head"><h2>Step 3 — Choose a department</h2><span class="hint">Only departments with data for this component + place are listed</span></div>
-  <div class="place-list" id="dept-pick-list" style="grid-template-columns:1fr"></div>
+  <div class="empty-msg" id="place-empty" hidden>No block or place matches that search for this component + department.</div>
+  <div class="sec-head"><h2>All blocks at a glance</h2><span class="hint" id="map-hint"></span></div>
+  <div class="map-grid" id="map-grid"></div>
+  <div class="map-legend" id="map-legend"></div>
+  <div class="sec-head"><h2>Ranked — every place</h2><span class="hint">Tap any row to open that place</span></div>
+  <div class="rank-list" id="rank-list"></div>
 </main>
 
 <!-- ============ VIEW: DETAIL ============ -->
 <main class="wrap" id="view-detail" hidden>
   <div class="crumb">
-    <button class="backbtn" type="button" id="back-to-places"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> Departments</button>
-    <span class="path"><b id="crumb-comp2" data-jump="places" title="Jump back to blocks"></b> → <b id="crumb-place" data-jump="depts" title="Jump back to departments"></b> → <b id="crumb-dept"></b></span>
+    <button class="backbtn" type="button" id="back-to-places"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg> All blocks</button>
+    <span class="path"><b id="crumb-comp2" data-jump="depts" title="Jump back to departments"></b> → <b id="crumb-dept2" data-jump="places" title="Jump back to blocks"></b> → <b id="crumb-place"></b></span>
   </div>
+  <div class="sec-head" style="margin-top:6px"><h2>Step 4 — Data</h2></div>
 
   <section class="detail-hero" aria-label="Answer">
     <div class="where" id="d-where"></div>
@@ -603,13 +626,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
   <div class="sec-head"><h2>Department breakdown</h2><span class="hint" id="d-dept-hint"></span></div>
   <div class="dept-list" id="d-depts"></div>
 
-  <div class="sec-head"><h2>All blocks at a glance</h2><span class="hint" id="map-hint"></span></div>
-  <div class="map-grid" id="map-grid"></div>
-  <div class="map-legend" id="map-legend"></div>
-  <div class="sec-head"><h2>Ranked — every place</h2><span class="hint">Tap any row to open that place — department step comes next</span></div>
-  <div class="rank-list" id="rank-list"></div>
-
-  <footer>Figures are the totals of the department selected in Step 3 (or all departments combined) for this component + place in Master_Data. Per-department figures are shown exactly as in the sheet above.</footer>
+  <footer>Figures are the totals of the department selected in Step 2 (or all departments combined) for this component + place in Master_Data. Per-department figures are shown exactly as in the sheet above.</footer>
 </main>
 
 <!-- ============ VIEW: SCREENSHOT CARD ============ -->
@@ -679,6 +696,7 @@ var COMP_EMOJI = {"Pond":"🐟","Well":"⛲","Soakpit":"🚰","Soakpit near Well
 function compEmoji(comp){ return COMP_EMOJI[comp]||"🌿"; }
 var BLOCK_GRID = ["Chhatapur","Pratapganj","Raghopur","Tribeniganj","Kishanpur","Supaul","Pipra","Saraigarh Bhaptiyahi","Basantpur","Marauna","Nirmali"];
 var DEPT_FULL = {RDD:"Rural Development",UDHD:"Urban Development & Housing",MWRD:"Minor Water Resources",PRD:"Panchayati Raj",AHFRD:"Animal & Fisheries Resources",BCD:"Building Construction",ED:"Education",HD:"Health",EFCCD:"Environment, Forest & Climate Change",AD:"Agriculture","EnD":"Energy","UNKNOWN (confirm)":"Department to confirm"};
+var ALL_DEPTS = ["AD","AHFRD","BCD","ED","EFCCD","EnD","HD","MWRD","PRD","RDD","UDHD","UNKNOWN (confirm)"];
 /* Components added later in the sheet may not have curated meta — fall back gracefully. */
 function metaFor(comp){
   if(COMP_META[comp]) return COMP_META[comp];
@@ -719,9 +737,14 @@ function finishAgg(a){
   else a.status = "In progress";
 }
 function rowsFor(comp, geo){ return ROWS.filter(function(r){ return r.comp===comp && (geo===undefined || r.geo===geo); }); }
-function placesFor(comp){
+function rowsForDept(comp, dept, geo){
+  var rows=rowsFor(comp, geo);
+  if(dept) rows=rows.filter(function(r){ return r.dept===dept; });
+  return rows;
+}
+function placesFor(comp, dept){
   var seen={}, out=[];
-  rowsFor(comp).forEach(function(r){ if(!seen[r.geo]){ seen[r.geo]=1; out.push({geo:r.geo, gt:r.gt}); } });
+  rowsForDept(comp, dept).forEach(function(r){ if(!seen[r.geo]){ seen[r.geo]=1; out.push({geo:r.geo, gt:r.gt}); } });
   return out;
 }
 function districtAgg(comp){
@@ -733,7 +756,7 @@ function districtAgg(comp){
 
 /* ---------- state & navigation ---------- */
 var state = { comp:null, geo:null, dept:null };
-var views = { home:"view-home", places:"view-places", depts:"view-depts", detail:"view-detail", shot:"view-shot" };
+var views = { home:"view-home", places:"view-places", depts:"view-depts", detail:"view-detail", shot:"view-shot", nodata:"view-nodata" };
 function deptLabel(dept){ return dept ? dept+(DEPT_FULL[dept]?" — "+DEPT_FULL[dept]:"") : "All departments (combined)"; }
 function detailRows(){
   var rows=rowsFor(state.comp,state.geo);
@@ -773,10 +796,11 @@ function commitNav(entry){
 }
 function applyEntry(entry){
   navApplying=true;
-  if(entry.view==="places") openPlaces(entry.comp);
-  else if(entry.view==="depts") openDepts(entry.comp, entry.geo);
-  else if(entry.view==="detail") openDetail(entry.comp, entry.geo, entry.dept);
-  else if(entry.view==="shot"){ openDetail(entry.comp, entry.geo, entry.dept); openShot(); }
+  if(entry.view==="depts") openDepts(entry.comp);
+  else if(entry.view==="places") openPlaces(entry.comp, entry.dept);
+  else if(entry.view==="nodata") openNoData(entry.comp, entry.dept);
+  else if(entry.view==="detail") openDetail(entry.comp, entry.dept, entry.geo);
+  else if(entry.view==="shot"){ openDetail(entry.comp, entry.dept, entry.geo); openShot(); }
   else show("home");
   navApplying=false;
   updateNavBar();
@@ -804,10 +828,11 @@ window.addEventListener("popstate", function(e){
 });
 function navLabel(e){
   if(!e || e.view==="home") return "🏠 Home · Step 1 of 4";
-  if(e.view==="places") return e.comp+" · Step 2 of 4";
-  if(e.view==="depts") return e.comp+" › "+e.geo+" · Step 3 of 4";
-  if(e.view==="detail") return e.comp+" › "+e.geo+" › "+(e.dept||"All departments");
-  if(e.view==="shot") return "📸 Screenshot card — "+e.comp+" · "+e.geo;
+  if(e.view==="depts") return e.comp+" · Step 2 of 4";
+  if(e.view==="places") return e.comp+" › "+(e.dept||"All departments")+" · Step 3 of 4";
+  if(e.view==="nodata") return e.comp+" › "+(e.dept||"")+" · No data";
+  if(e.view==="detail") return e.comp+" › "+(e.dept||"All departments")+" › "+e.geo+" · Step 4 of 4";
+  if(e.view==="shot") return "📸 Screenshot card — "+e.comp+" · "+(e.dept||"All departments")+" · "+e.geo;
   return "";
 }
 function updateNavBar(){
@@ -819,12 +844,12 @@ function updateNavBar(){
 }
 document.getElementById("nav-back").addEventListener("click", navBack);
 document.getElementById("nav-fwd").addEventListener("click", navForward);
-var jumpComp3=document.getElementById("crumb-comp3");
-if(jumpComp3) jumpComp3.addEventListener("click", function(){ jumpToView("places"); });
+var jumpCompPlaces=document.getElementById("crumb-comp");
+if(jumpCompPlaces) jumpCompPlaces.addEventListener("click", function(){ jumpToView("depts"); });
 var jumpComp2=document.getElementById("crumb-comp2");
-if(jumpComp2) jumpComp2.addEventListener("click", function(){ jumpToView("places"); });
-var jumpPlace=document.getElementById("crumb-place");
-if(jumpPlace) jumpPlace.addEventListener("click", function(){ jumpToView("depts"); });
+if(jumpComp2) jumpComp2.addEventListener("click", function(){ jumpToView("depts"); });
+var jumpDept2=document.getElementById("crumb-dept2");
+if(jumpDept2) jumpDept2.addEventListener("click", function(){ jumpToView("places"); });
 function toast(msg){
   var t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
   clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove("show"); },2600);
@@ -860,7 +885,7 @@ function setHeroStats(){
   countUp(document.getElementById("hs-aot"), ta);
   document.getElementById("hs-comp").textContent = Object.keys(comps).length;
   document.getElementById("hs-places").textContent = Object.keys(geos).length;
-  document.getElementById("comp-count-hint").textContent = Object.keys(comps).length+" components · tap one to see its blocks";
+  document.getElementById("comp-count-hint").textContent = Object.keys(comps).length+" components · tap one to see its departments";
 }
 function renderHome(){
   var grid=document.getElementById("comp-grid"); grid.innerHTML="";
@@ -882,7 +907,7 @@ function renderHome(){
       '<span class="figs"><span><b class="num">'+fmt(a.aot)+'</b><span>Made this FY</span></span>'+
       '<span><b class="num">'+fmt(a.cum)+'</b><span>Till date</span></span></span></span>'+
       '<span class="go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>';
-    btn.addEventListener("click", function(){ openPlaces(comp); });
+    btn.addEventListener("click", function(){ openDepts(comp); });
     grid.appendChild(btn);
   });
   setHeroStats();
@@ -896,35 +921,110 @@ document.getElementById("comp-search").addEventListener("input", function(e){
   document.getElementById("comp-empty").hidden = any;
 });
 document.getElementById("try-nirmali").addEventListener("click", function(){
-  openDepts("Soakpit","Nirmali");
+  openDetail("Soakpit","RDD","Nirmali");
 });
 
-/* ---------- places ---------- */
-function openPlaces(comp){
-  state.comp=comp;
+/* ---------- departments (Step 2) — FULL list, always all 12 ---------- */
+function openDepts(comp){
+  state.comp=comp; state.dept=null; state.geo=null;
+  var cc=document.getElementById("crumb-comp-deptstep"); if(cc) cc.textContent=comp;
+  document.getElementById("depts-title").textContent=compEmoji(comp)+" "+comp+" — Choose a department";
+  var compRows=rowsFor(comp);
+  document.getElementById("depts-sub").textContent =
+    "All 12 departments in Master_Data are listed below for "+comp+". Departments with data show how many places they cover; departments with no "+comp+" data are still listed and marked clearly. Or open the combined view for all departments together.";
+  var list=document.getElementById("dept-pick-list"); list.innerHTML="";
+  var aAll=aggRows(compRows);
+  var comb=document.createElement("button");
+  comb.type="button"; comb.className="place-btn combined";
+  comb.innerHTML='<span style="min-width:0"><span class="nm">📊 All departments (combined)</span><br><span class="meta">'+compRows.length+' rows · '+placesFor(comp,null).length+' places · '+fmt(aAll.cum)+' till date · '+fmt(aAll.ip)+' in progress</span></span>'+
+    '<span class="right"><b class="num">'+fmt(aAll.aot)+'</b><span>made this FY</span></span>'+pctChip(aAll);
+  comb.addEventListener("click", function(){ openPlaces(comp, null); });
+  list.appendChild(comb);
+  /* Build info for every department in the master list, plus any extra dept found in live data */
+  var deptNames=ALL_DEPTS.slice();
+  compRows.forEach(function(r){ if(deptNames.indexOf(r.dept)===-1) deptNames.push(r.dept); });
+  /* Also ensure every dept that exists anywhere in data is in the master list display — spec requires all 12 always */
+  var infos=deptNames.map(function(dept){
+    var dRows=compRows.filter(function(r){ return r.dept===dept; });
+    var places={}; dRows.forEach(function(r){ places[r.geo]=1; });
+    var a=dRows.length?aggRows(dRows):null;
+    return {dept:dept, rows:dRows, placeCount:Object.keys(places).length, a:a, has: dRows.length>0};
+  });
+  var withData=infos.filter(function(x){ return x.has; });
+  var noData=infos.filter(function(x){ return !x.has; });
+  withData.sort(function(x,y){
+    if(y.placeCount!==x.placeCount) return y.placeCount-x.placeCount;
+    var ya=y.a?y.a.aot:0, xa=x.a?x.a.aot:0;
+    if(ya!==xa) return ya-xa;
+    return x.dept.localeCompare(y.dept);
+  });
+  noData.sort(function(x,y){ return x.dept.localeCompare(y.dept); });
+  withData.concat(noData).forEach(function(info){
+    var dept=info.dept;
+    var btn=document.createElement("button");
+    btn.type="button"; btn.className="place-btn"+(info.has?"":" nodata");
+    if(!info.has) btn.style.opacity="0.82";
+    if(info.has){
+      var a=info.a;
+      btn.innerHTML='<span style="min-width:0"><span class="nm">🏛️ '+dept+(DEPT_FULL[dept]?' — '+DEPT_FULL[dept]:'')+'</span><br><span class="meta">'+info.placeCount+' place'+(info.placeCount!==1?"s":"")+' · '+fmt(a.cum)+' till date · '+fmt(a.ip)+' in progress</span></span>'+
+        '<span class="right"><b class="num">'+fmt(a.aot)+'</b><span>made this FY</span></span>'+pctChip(a);
+      btn.addEventListener("click", function(){ openPlaces(comp, dept); });
+    } else {
+      btn.innerHTML='<span style="min-width:0"><span class="nm">🏛️ '+dept+(DEPT_FULL[dept]?' — '+DEPT_FULL[dept]:'')+'</span><br><span class="meta">No data for this component</span></span>'+
+        '<span class="right"><span class="pctchip none">No data for this component</span></span>';
+      btn.addEventListener("click", function(){ openNoData(comp, dept); });
+    }
+    list.appendChild(btn);
+  });
+  show("depts");
+  commitNav({view:"depts", comp:comp, geo:null, dept:null});
+}
+function openNoData(comp, dept){
+  state.comp=comp; state.dept=dept; state.geo=null;
+  var c1=document.getElementById("crumb-comp-nodata"); if(c1) c1.textContent=comp;
+  var c2=document.getElementById("crumb-dept-nodata"); if(c2) c2.textContent=dept;
+  document.getElementById("nodata-title").textContent="No "+comp+" data reported by "+dept;
+  document.getElementById("nodata-sub").textContent=dept+(DEPT_FULL[dept]?" ("+DEPT_FULL[dept]+")":"")+" has no rows for "+comp+" in Master_Data.";
+  document.getElementById("nodata-msg").innerHTML="<strong>No "+comp+" data reported by "+dept+".</strong><br><br>This department is in the full department list, but it does not report this component in the sheet — so there are no blocks, targets or achievements to show for this combination. Go back and pick a department with data, or open the combined view to see all departments together for "+comp+".";
+  show("nodata");
+  commitNav({view:"nodata", comp:comp, geo:null, dept:dept});
+}
+var ndBack=document.getElementById("back-from-nodata"); if(ndBack) ndBack.addEventListener("click", function(){ navBack(); });
+var ndBack2=document.getElementById("nodata-back-btn"); if(ndBack2) ndBack2.addEventListener("click", function(){ navBack(); });
+var ndComb=document.getElementById("nodata-combined-btn"); if(ndComb) ndComb.addEventListener("click", function(){ openPlaces(state.comp, null); });
+
+/* ---------- places (Step 3) ---------- */
+function openPlaces(comp, dept){
+  state.comp=comp; state.dept=dept||null;
   document.getElementById("crumb-comp").textContent=comp;
-  document.getElementById("places-title").textContent=comp;
-  var a=districtAgg(comp);
+  var cd=document.getElementById("crumb-dept-places"); if(cd) cd.textContent=deptLabel(state.dept);
+  document.getElementById("places-title").textContent=comp+" — "+(state.dept?state.dept:"All departments");
+  var scopedRows=rowsForDept(comp, state.dept);
+  var a=aggRows(scopedRows);
+  /* For Soakpit combined/RDD district totals keep the special district target handling only when dept is RDD or combined */
+  if(!state.dept) a=districtAgg(comp);
+  else if(comp==="Soakpit" && state.dept==="RDD"){ /* block-level agg is used per place; district strip uses scoped agg */ }
   document.getElementById("places-sub").textContent =
-    metaFor(comp).blurb+" across Supaul district. The big number on each block is what was made this year (FY 2026–27).";
+    metaFor(comp).blurb+" — "+deptLabel(state.dept)+". The big number on each block is what was made this year (FY 2026–27).";
   var ds=document.getElementById("dist-strip");
   var t1txt = a.hasT1 ? fmt(a.t1) : "No target set";
   var t2txt = a.hasT2 ? fmt(a.t2) : "No target set";
   var pctTxt = a.pct!==null ? fmtPct(a.pct)+" of "+(a.hasT2?"operational":"Patna")+" target" : "No district target set";
   ds.innerHTML =
-    '<div class="cell"><b class="num">'+fmt(a.aot)+'</b><span>District — made this FY</span></div>'+
-    '<div class="cell"><b class="num">'+fmt(a.cum)+'</b><span>District — till date</span></div>'+
+    '<div class="cell"><b class="num">'+fmt(a.aot)+'</b><span>'+(state.dept?state.dept+" — made this FY":"District — made this FY")+'</span></div>'+
+    '<div class="cell"><b class="num">'+fmt(a.cum)+'</b><span>'+(state.dept?state.dept+" — till date":"District — till date")+'</span></div>'+
     '<div class="cell"><b class="num">'+t2txt+'</b><span>Operational target (T2)</span></div>'+
     '<div class="cell"><b class="num">'+t1txt+'</b><span>Patna target (T1) · '+pctTxt+'</span></div>';
   document.getElementById("place-search").value="";
   renderPlaces("");
+  renderMap(comp, state.dept, null);
   show("places");
-  commitNav({view:"places", comp:comp, geo:null, dept:null});
+  commitNav({view:"places", comp:comp, geo:null, dept:state.dept});
 }
 function renderPlaces(q){
   q=(q||"").toLowerCase();
   var wrap=document.getElementById("place-groups"); wrap.innerHTML="";
-  var places=placesFor(state.comp);
+  var places=placesFor(state.comp, state.dept);
   var groups=[["Block","Blocks"],["Urban Local Body","Nagar bodies (ULB)"]];
   var any=false;
   groups.forEach(function(g){
@@ -936,12 +1036,12 @@ function renderPlaces(q){
     var lab=document.createElement("div"); lab.className="group-label"; lab.textContent=g[1]; wrap.appendChild(lab);
     var div=document.createElement("div"); div.className="place-list";
     list.forEach(function(p){
-      var a=aggRows(rowsFor(state.comp,p.geo));
+      var a=aggRows(rowsForDept(state.comp, state.dept, p.geo));
       var btn=document.createElement("button");
       btn.type="button"; btn.className="place-btn";
       btn.innerHTML='<span style="min-width:0"><span class="nm">'+p.geo+'</span><br><span class="meta">'+fmt(a.cum)+' till date · '+fmt(a.ip)+' in progress</span></span>'+
         '<span class="right"><b class="num">'+fmt(a.aot)+'</b><span>made this FY</span></span>'+pctChip(a);
-      btn.addEventListener("click", function(){ openDepts(state.comp, p.geo); });
+      btn.addEventListener("click", function(){ openDetail(state.comp, state.dept, p.geo); });
       div.appendChild(btn);
     });
     wrap.appendChild(div);
@@ -949,42 +1049,7 @@ function renderPlaces(q){
   document.getElementById("place-empty").hidden=any;
 }
 document.getElementById("place-search").addEventListener("input", function(e){ renderPlaces(e.target.value.trim()); });
-
-/* ---------- departments (step 3) ---------- */
-function openDepts(comp, geo){
-  state.comp=comp; state.geo=geo; state.dept=null;
-  document.getElementById("crumb-comp3").textContent=comp;
-  document.getElementById("crumb-place3").textContent=geo;
-  document.getElementById("depts-title").textContent=comp+" — "+geo;
-  var allRows=rowsFor(comp,geo);
-  document.getElementById("depts-sub").textContent =
-    "Departments that report "+comp+" in "+geo+". Pick one department to see only its numbers, or open the combined view for all of them together.";
-  var list=document.getElementById("dept-pick-list"); list.innerHTML="";
-  /* combined option first */
-  var aAll=aggRows(allRows);
-  var comb=document.createElement("button");
-  comb.type="button"; comb.className="place-btn combined";
-  comb.innerHTML='<span style="min-width:0"><span class="nm">📊 All departments (combined)</span><br><span class="meta">'+allRows.length+' row'+(allRows.length>1?"s":"")+' · '+fmt(aAll.cum)+' till date · '+fmt(aAll.ip)+' in progress</span></span>'+
-    '<span class="right"><b class="num">'+fmt(aAll.aot)+'</b><span>made this FY</span></span>'+pctChip(aAll);
-  comb.addEventListener("click", function(){ openDetail(comp, geo, null); });
-  list.appendChild(comb);
-  /* one card per department actually present for this component+place */
-  var depts=[];
-  allRows.forEach(function(r){ if(depts.indexOf(r.dept)===-1) depts.push(r.dept); });
-  depts.forEach(function(dept){
-    var dRows=allRows.filter(function(r){ return r.dept===dept; });
-    var a=aggRows(dRows);
-    var btn=document.createElement("button");
-    btn.type="button"; btn.className="place-btn";
-    btn.innerHTML='<span style="min-width:0"><span class="nm">🏛️ '+dept+'</span><br><span class="meta">'+(DEPT_FULL[dept]?DEPT_FULL[dept]+" · ":"")+dRows.length+' row'+(dRows.length>1?"s":"")+' · '+fmt(a.cum)+' till date · '+fmt(a.ip)+' in progress</span></span>'+
-      '<span class="right"><b class="num">'+fmt(a.aot)+'</b><span>made this FY</span></span>'+pctChip(a);
-    btn.addEventListener("click", function(){ openDetail(comp, geo, dept); });
-    list.appendChild(btn);
-  });
-  show("depts");
-  commitNav({view:"depts", comp:comp, geo:geo, dept:null});
-}
-document.getElementById("back-to-places2").addEventListener("click", function(){ navBack(); });
+var backToDeptsBtn=document.getElementById("back-to-depts"); if(backToDeptsBtn) backToDeptsBtn.addEventListener("click", function(){ navBack(); });
 
 /* ---------- detail ---------- */
 function targetCell(label, value, hl){
@@ -992,15 +1057,15 @@ function targetCell(label, value, hl){
   var small = (value===null||value===undefined||value===0);
   return '<div class="tcell'+(hl?" hl":"")+'"><b class="num" style="'+(small?"font-size:16px;padding:4px 0":"")+'">'+v+'</b><span>'+label+'</span></div>';
 }
-function openDetail(comp, geo, dept){
+function openDetail(comp, dept, geo){
   state.comp=comp; state.geo=geo; state.dept=dept||null;
   var rows=detailRows(), a=aggRows(rows);
   var allRows=rowsFor(comp,geo);
   var gt=allRows[0]?allRows[0].gt:"";
   document.getElementById("crumb-comp2").textContent=comp;
-  document.getElementById("crumb-place").textContent=geo;
-  document.getElementById("crumb-dept").textContent=deptLabel(state.dept);
-  document.getElementById("d-where").textContent = compEmoji(comp)+" "+comp+" · "+geo+" ("+gt+") · "+deptLabel(state.dept)+" · Supaul";
+  var cp=document.getElementById("crumb-place"); if(cp) cp.textContent=geo;
+  var cd2=document.getElementById("crumb-dept2"); if(cd2) cd2.textContent=deptLabel(state.dept);
+  document.getElementById("d-where").textContent = compEmoji(comp)+" "+comp+" · "+deptLabel(state.dept)+" · "+geo+" ("+gt+") · Supaul";
   countUp(document.getElementById("d-bignum"), a.aot);
   document.getElementById("d-biglab").textContent = metaFor(comp).short+" made this year — FY 2026–27";
   var st=document.getElementById("d-status");
@@ -1030,7 +1095,7 @@ function openDetail(comp, geo, dept){
 
   /* departments */
   document.getElementById("d-dept-hint").textContent = state.dept ?
-    "Showing "+state.dept+" only — other departments are in Step 3" :
+    "Showing "+state.dept+" only — chosen in Step 2" :
     (rows.length>1 ? rows.length+" departments report this component here" : "1 department reports this component here");
   var dl=document.getElementById("d-depts"); dl.innerHTML="";
   rows.forEach(function(r){
@@ -1049,7 +1114,6 @@ function openDetail(comp, geo, dept){
       '</div>'+(r.note?'<div class="dnote">'+r.note+'</div>':"");
     dl.appendChild(card);
   });
-  renderMap(comp, geo);
   show("detail");
   commitNav({view:"detail", comp:comp, geo:geo, dept:dept||null});
 }
@@ -1058,16 +1122,19 @@ function shadeFor(pct, frac){
   var l = 88 - v*46; /* 88% (pale) -> 42% (deep) */
   return "hsl(152 52% "+l.toFixed(0)+"% )";
 }
-function renderMap(comp, selGeo){
-  var places=placesFor(comp);
+function renderMap(comp, dept, selGeo){
+  var places=placesFor(comp, dept);
   var aggs={}; var maxCum=0, maxAot=0;
-  places.forEach(function(p){ var a=aggRows(rowsFor(comp,p.geo)); aggs[p.geo]=a; if(a.cum>maxCum)maxCum=a.cum; if(a.aot>maxAot)maxAot=a.aot; });
+  places.forEach(function(p){ var a=aggRows(rowsForDept(comp, dept, p.geo)); aggs[p.geo]=a; if(a.cum>maxCum)maxCum=a.cum; if(a.aot>maxAot)maxAot=a.aot; });
   var anyTarget = places.some(function(p){ return aggs[p.geo].pct!==null; });
-  document.getElementById("map-hint").textContent = anyTarget ?
-    "Stylised block grid — shaded by % of target achieved. Tap a block to open it — department step comes next." :
-    "No targets set for this component — shaded by total made till date. Tap a block to open it — department step comes next.";
+  var mh=document.getElementById("map-hint"); if(!mh) return;
+  mh.textContent = anyTarget ?
+    "Stylised block grid — shaded by % of target achieved for "+(dept||"all departments")+". Tap a block to open its data." :
+    "No targets set for this component + department — shaded by total made till date. Tap a block to open its data.";
   var grid=document.getElementById("map-grid"); grid.innerHTML="";
   var ordered = BLOCK_GRID.filter(function(g){ return aggs[g]; });
+  /* ULBs / any place not in BLOCK_GRID still gets a tile (e.g. UDHD places) */
+  places.forEach(function(p){ if(ordered.indexOf(p.geo)===-1) ordered.push(p.geo); });
   ordered.forEach(function(g){
     var a=aggs[g];
     var frac = maxCum>0 ? a.cum/maxCum : 0;
@@ -1078,7 +1145,7 @@ function renderMap(comp, selGeo){
     var tv = anyTarget && a.pct!==null ? fmtPct(a.pct) : fmt(a.cum);
     var small = anyTarget && a.pct!==null ? " · "+fmt(a.aot)+" made" : " till date";
     tile.innerHTML='<span class="tn">'+g+'</span><span class="tv num">'+tv+'<small>'+small+'</small></span>';
-    tile.addEventListener("click", function(){ openDepts(comp, g); });
+    tile.addEventListener("click", function(){ openDetail(comp, dept, g); });
     grid.appendChild(tile);
   });
   document.getElementById("map-legend").innerHTML = anyTarget ?
@@ -1101,7 +1168,7 @@ function renderMap(comp, selGeo){
       '<span class="bar"><i style="width:'+w+'%"></i></span>'+
       '<span class="rv num">'+fmt(a.aot)+' <small style="font-weight:700;color:var(--muted);font-size:11px">THIS FY</small></span>'+
       (a.pct!==null?'<span class="pctchip '+(a.pct>=1?"":(a.pct>=0.4?"mid":"low"))+'">'+fmtPct(a.pct)+'</span>':'<span class="pctchip none">No target</span>');
-    row.addEventListener("click", function(){ openDepts(comp, p.geo); });
+    row.addEventListener("click", function(){ openDetail(comp, dept, p.geo); });
     rl.appendChild(row);
   });
 }
@@ -1111,7 +1178,7 @@ function summaryText(){
   var a=aggRows(detailRows());
   var lines=[
     "Jal Jeevan Hariyali Mission — Supaul District (FY 2026–27)",
-    state.comp+" — "+state.geo,
+    state.comp+" › "+deptLabel(state.dept)+" › "+state.geo,
     "Department: "+deptLabel(state.dept),
     "Made this year (FY 2026–27): "+fmt(a.aot),
     "Total made till date: "+fmt(a.cum)
@@ -1138,7 +1205,7 @@ function copyText(txt, msg){
 }
 function openShot(){
   var a=aggRows(detailRows());
-  document.getElementById("s-comp-place").textContent = compEmoji(state.comp)+" "+state.comp+"  ·  "+state.geo+"  ·  "+(state.dept||"All departments");
+  document.getElementById("s-comp-place").textContent = compEmoji(state.comp)+" "+state.comp+"  ›  "+(state.dept||"All departments")+"  ›  "+state.geo;
   document.getElementById("s-main").textContent = fmt(a.aot);
   document.getElementById("s-main-label").textContent = metaFor(state.comp).short+" made this year · FY 2026–27";
   var rowsHtml =
@@ -1335,22 +1402,17 @@ function setLiveUI(stateName){
 function applyLiveRows(rows){
   ROWS=rows;
   renderHome();
-  /* keep the user's place in the flow; drop a dept that no longer exists */
-  if(state.dept && state.comp && state.geo){
-    var stillThere=rowsFor(state.comp,state.geo).some(function(r){ return r.dept===state.dept; });
-    if(!stillThere) state.dept=null;
-  }
   var onPlaces=!document.getElementById("view-places").hidden;
   var onDepts=!document.getElementById("view-depts").hidden;
   var onDetail=!document.getElementById("view-detail").hidden;
   var onShot=!document.getElementById("view-shot").hidden;
-  /* a data refresh re-renders the current screen only — it is not a
-     navigation, so it must not push history entries */
+  var onNoData=!document.getElementById("view-nodata").hidden;
   navApplying=true;
-  if(state.comp&&onPlaces) openPlaces(state.comp);
-  else if(state.comp&&state.geo&&onDepts) openDepts(state.comp,state.geo);
-  else if(state.comp&&state.geo&&onDetail) openDetail(state.comp,state.geo,state.dept);
-  else if(state.comp&&state.geo&&onShot){ openDetail(state.comp,state.geo,state.dept); openShot(); }
+  if(state.comp&&onDepts) openDepts(state.comp);
+  else if(state.comp&&onPlaces) openPlaces(state.comp, state.dept);
+  else if(state.comp&&state.dept&&onNoData) openNoData(state.comp, state.dept);
+  else if(state.comp&&state.geo&&onDetail) openDetail(state.comp, state.dept, state.geo);
+  else if(state.comp&&state.geo&&onShot){ openDetail(state.comp, state.dept, state.geo); openShot(); }
   navApplying=false;
   updateNavBar();
 }
