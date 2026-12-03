@@ -915,6 +915,14 @@ function pctChip(a){
   return '<span class="pctchip '+cls+'">'+fmtPct(a.pct)+' done</span>';
 }
 function statusClass(a){ return a.target===null ? "none" : (a.pct>=0.4 && a.pct<1 ? "mid" : ""); }
+/* " · 28 left" suffix for tile meta lines: how much of the target is still
+   to go (target minus made this FY, same target the % uses). Met/exceeded
+   targets read "target done ✓" — never a negative number; no target, no suffix. */
+function leftSuffix(a){
+  if(a.target===null||a.target===undefined||a.remaining===null||a.remaining===undefined) return "";
+  if(a.pct!==null && a.pct>=1) return " · target done ✓";
+  return " · "+fmt(a.remaining)+" left";
+}
 
 /* ---------- home ---------- */
 function setHeroStats(){
@@ -1037,7 +1045,7 @@ function openDepts(comp){
   comb.type="button"; comb.className="dept-tile wide";
   comb.innerHTML='<span class="dc">ALL <small>All departments (combined)</small></span>'+
     '<span class="dp num">'+(aAll.pct!==null?fmtPct(aAll.pct):fmt(aAll.aot))+'</span>'+
-    '<span class="dm">'+fmt(aAll.aot)+' made this FY'+(aAll.target!==null?' · target '+fmt(aAll.target):' · no target set')+' · '+placesFor(comp,null).length+' places · '+fmt(aAll.cum)+' till date</span>';
+    '<span class="dm">'+fmt(aAll.aot)+' made this FY'+(aAll.target!==null?' · target '+fmt(aAll.target)+leftSuffix(aAll):' · no target set')+' · '+placesFor(comp,null).length+' places · '+fmt(aAll.cum)+' till date</span>';
   comb.addEventListener("click", function(){ openPlaces(comp, null); });
   list.appendChild(comb);
   /* Build info for every department in the master list, plus any extra dept found in live data */
@@ -1069,7 +1077,7 @@ function openDepts(comp){
       btn.innerHTML='<span class="dc">'+dept+'</span>'+
         '<span class="dp num">'+(a.pct!==null?fmtPct(a.pct):fmt(a.aot))+'</span>'+
         '<span class="dm">'+fmt(a.aot)+' made this FY</span>'+
-        '<span class="dm">'+(a.target!==null?'target '+fmt(a.target):'No target set')+' · '+info.placeCount+' place'+(info.placeCount!==1?"s":"")+' · '+fmt(a.cum)+' till date</span>';
+        '<span class="dm">'+(a.target!==null?'target '+fmt(a.target)+leftSuffix(a):'No target set')+' · '+info.placeCount+' place'+(info.placeCount!==1?"s":"")+' · '+fmt(a.cum)+' till date</span>';
       btn.addEventListener("click", function(){ openPlaces(comp, dept); });
     } else {
       btn.className="dept-tile nodata";
@@ -1253,7 +1261,7 @@ function renderMap(comp, dept, selGeo){
     if(a.pct!==null && a.pct>=0.75) tile.style.color="#eafaf0";
     var tv = a.pct!==null ? fmtPct(a.pct) : fmt(a.aot);
     var small = a.pct!==null ? "" : " made";
-    var tline = a.target!==null ? fmt(a.aot)+" made · target "+fmt(a.target) : fmt(a.cum)+" till date · no target";
+    var tline = a.target!==null ? fmt(a.aot)+" made · target "+fmt(a.target)+leftSuffix(a) : fmt(a.cum)+" till date · no target";
     tile.innerHTML='<span class="tn">'+g+'</span><span class="tv num">'+tv+'<small>'+small+'</small></span><span class="tt">'+tline+'</span>';
     tile.addEventListener("click", function(){ openDetail(comp, dept, g); });
     grid.appendChild(tile);
