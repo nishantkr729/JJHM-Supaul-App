@@ -387,17 +387,6 @@ h1,h2,h3{margin:0; line-height:1.12}
 .map-tile.sel{outline:3px solid var(--blue); outline-offset:1px}
 .map-legend{display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; font-size:12px; font-weight:700; color:var(--muted)}
 .map-legend i{width:14px; height:14px; border-radius:4px; display:inline-block; vertical-align:-2px; margin-right:5px; border:1px solid rgba(6,57,42,.15)}
-.rank-list{display:grid; gap:8px; margin-top:12px}
-.rank-row{
-  display:flex; align-items:center; gap:11px; border:1.5px solid var(--line); background:var(--surface);
-  border-radius:13px; padding:10px 13px; width:100%; text-align:left; color:var(--ink);
-}
-.rank-row .rk{width:26px; height:26px; border-radius:50%; background:var(--chip); color:var(--green); font-size:12.5px; font-weight:900; display:grid; place-items:center; flex:none}
-.rank-row .nm{font-weight:800; font-size:14.5px}
-.rank-row .bar{flex:1; height:8px; border-radius:99px; background:var(--surface2); border:1px solid var(--line); overflow:hidden; min-width:56px}
-.rank-row .bar i{display:block; height:100%; background:linear-gradient(90deg,var(--green-mid),var(--blue))}
-.rank-row .rv{font-weight:900; font-size:15px; flex:none}
-.rank-row.sel{border-color:var(--blue)}
 .empty-msg{padding:22px; text-align:center; color:var(--muted); font-weight:600; border:1.5px dashed var(--line2); border-radius:15px; margin-top:14px}
 footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; color:var(--muted); font-size:12.5px; font-weight:600}
 .toast{
@@ -484,9 +473,6 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
   .place-btn{flex-wrap:wrap}
   .place-btn .right{margin-left:0}
   .place-btn .pctchip{margin-left:auto}
-  .rank-row{flex-wrap:wrap; row-gap:6px}
-  .rank-row .bar{flex:1 1 100%; order:4}
-  .rank-row .rv{margin-left:auto}
   .detail-hero{padding:16px}
   .target-grid{gap:8px}
   .sec-head h2{font-size:19px}
@@ -622,8 +608,6 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
   <div class="sec-head"><h2>Step 3 — Choose a block / place</h2><span class="hint" id="map-hint"></span></div>
   <div class="map-grid" id="map-grid"></div>
   <div class="map-legend" id="map-legend"></div>
-  <div class="sec-head"><h2>Ranked — every place</h2><span class="hint">Tap any row to open that place</span></div>
-  <div class="rank-list" id="rank-list"></div>
   <div class="sec-head"><h2>Progress toward target</h2><span class="hint" id="graph-hint"></span></div>
   <div class="graph" id="place-graph"></div>
 </main>
@@ -1269,26 +1253,6 @@ function renderMap(comp, dept, selGeo){
   document.getElementById("map-legend").innerHTML = anyTarget ?
     '<span><i style="background:hsl(152 52% 84%)"></i>Just started</span><span><i style="background:hsl(152 52% 62%)"></i>Halfway</span><span><i style="background:hsl(152 52% 43%)"></i>Near / at target</span>' :
     '<span><i style="background:hsl(152 52% 84%)"></i>Fewer till date</span><span><i style="background:hsl(152 52% 43%)"></i>Most till date</span>';
-  /* ranked list: all places */
-  var ranked=places.slice().sort(function(x,y){
-    var ax=aggs[x.geo], ay=aggs[y.geo];
-    if(ax.pct!==null && ay.pct!==null && ax.pct!==ay.pct) return ay.pct-ax.pct;
-    if(ax.aot!==ay.aot) return ay.aot-ax.aot;
-    return ay.cum-ax.cum;
-  });
-  var rl=document.getElementById("rank-list"); rl.innerHTML="";
-  ranked.forEach(function(p, i){
-    var a=aggs[p.geo];
-    var w = a.pct!==null ? Math.min(100,a.pct*100) : (maxAot>0 ? a.aot/maxAot*100 : 0);
-    var row=document.createElement("button");
-    row.type="button"; row.className="rank-row"+(p.geo===selGeo?" sel":"");
-    row.innerHTML='<span class="rk">'+(i+1)+'</span><span class="nm">'+p.geo+'</span>'+
-      '<span class="bar"><i style="width:'+w+'%"></i></span>'+
-      '<span class="rv num">'+fmt(a.aot)+' <small style="font-weight:700;color:var(--muted);font-size:11px">THIS FY</small></span>'+
-      (a.pct!==null?'<span class="pctchip '+(a.pct>=1?"":(a.pct>=0.4?"mid":"low"))+'">'+fmtPct(a.pct)+'</span>':'<span class="pctchip none">No target</span>');
-    row.addEventListener("click", function(){ openDetail(comp, dept, p.geo); });
-    rl.appendChild(row);
-  });
 }
 
 /* ---------- screenshot card + copy ---------- */
