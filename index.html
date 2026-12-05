@@ -684,7 +684,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     <div class="note-line" id="d-note" hidden></div>
     <div class="actions-row">
       <button class="btn-primary btn-share" type="button" id="share-number">📤 Share this number</button>
-      <button class="btn-ghost" type="button" id="feedback-open-detail" style="flex:1 1 100%;justify-content:center">📝 Feedback / Report issue</button>
+      <button class="btn-ghost" type="button" id="feedback-open-detail" style="flex:1 1 100%;justify-content:center">📝 Feedback — after call</button>
       <button class="btn-primary" type="button" id="open-shot">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         📸 Screenshot card
@@ -759,28 +759,32 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
   </div>
 </div>
 
-<!-- ============ FEEDBACK FORM + LOG ============ -->
+<!-- ============ FEEDBACK FORM + LOG (Feedback AC tab) ============ -->
 <div class="panel-overlay" id="fb-overlay" hidden>
-  <div class="panel-sheet" role="dialog" aria-modal="true" aria-label="Feedback — report an issue">
+  <div class="panel-sheet" role="dialog" aria-modal="true" aria-label="Feedback — after call log">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
-      <div><h3>📝 Feedback / Report issue</h3><p class="panel-sub">Adds one row to the <b>Issues</b> tab of the sheet, in its exact format. Nothing here changes Master_Data.</p></div>
+      <div><h3>📝 Feedback — after call</h3><p class="panel-sub">Adds one row to the <b>Feedback AC</b> tab of the sheet (Feedback After Call — Follow-up Log), in its exact format. Nothing here changes Master_Data.</p></div>
       <button class="panel-close" type="button" id="fb-close" aria-label="Close feedback form">✕</button>
     </div>
     <form id="fb-form" novalidate>
+      <div class="fb-field"><label for="fb-date">Date *</label><input id="fb-date" type="date" required /></div>
       <div class="fb-field"><label for="fb-block">Block / Place *</label><select id="fb-block" required></select></div>
+      <div class="fb-field"><label for="fb-comp">Regarding component *</label><select id="fb-comp" required></select></div>
+      <div class="fb-field" id="fb-comp-other-wrap" hidden><label for="fb-comp-other">What is it about? *</label><input id="fb-comp-other" type="text" placeholder="e.g. Certificate, grievance, letter…" /></div>
       <div class="fb-field"><label for="fb-dept">Department *</label><select id="fb-dept" required></select></div>
-      <div class="fb-field"><label for="fb-comp">Component *</label><select id="fb-comp" required></select></div>
-      <div class="fb-field"><label for="fb-issue">Issue *</label><textarea id="fb-issue" required placeholder="What is the issue? e.g. Work stopped, material not supplied…"></textarea></div>
-      <div class="fb-field"><label for="fb-remaining">Remaining (number, optional)</label><input id="fb-remaining" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 6" /></div>
-      <div class="fb-field"><label for="fb-status-sel">Status</label><select id="fb-status-sel"><option>No response</option><option>In progress</option><option>Stopped</option><option>Resolved</option><option>Waiting for call</option></select></div>
-      <div class="fb-field"><label for="fb-note">Note (optional)</label><input id="fb-note" type="text" placeholder="Any extra detail" /></div>
+      <div class="fb-field"><label for="fb-name">Name (person talked to)</label><input id="fb-name" type="text" placeholder="Whom did you talk to?" /></div>
+      <div class="fb-field"><label for="fb-designation">Designation Talked To</label><input id="fb-designation" type="text" placeholder="e.g. PO, Operator, EO" /></div>
+      <div class="fb-field"><label for="fb-forwarded">Forwarded To</label><input id="fb-forwarded" type="text" placeholder="e.g. Operator, none" /></div>
+      <div class="fb-field"><label for="fb-reason">Reason of call *</label><textarea id="fb-reason" required placeholder="Why did you call? e.g. Work stopped, material not supplied…"></textarea></div>
+      <div class="fb-field"><label for="fb-verdict">Final Verdict</label><input id="fb-verdict" type="text" placeholder="What did they say? e.g. will do it" /></div>
+      <div class="fb-field"><label for="fb-workstatus">Work Status</label><input id="fb-workstatus" type="text" placeholder="e.g. Done" /></div>
       <div class="fb-status" id="fb-msg" hidden></div>
       <div class="panel-actions">
         <button class="btn-primary" type="submit" id="fb-submit">Submit feedback</button>
         <button class="btn-ghost" type="button" id="fb-cancel">Cancel</button>
       </div>
     </form>
-    <button class="linklike" type="button" id="fb-log-link">📋 View feedback log (Issues tab, live from the sheet)</button>
+    <button class="linklike" type="button" id="fb-log-link">📋 View feedback log (Feedback AC tab, live from the sheet)</button>
     <div id="fb-log" hidden></div>
   </div>
 </div>
@@ -1976,7 +1980,7 @@ document.getElementById("notif-check-now").addEventListener("click", function(){
   toast(res.first ? "Baseline saved — nothing to compare yet. First real check runs next Monday." : (res.fresh ? "Baseline saved today — nothing to compare yet. First real check runs next Monday." : (res.created? res.created+" no-movement item"+(res.created>1?"s":"")+" found" : "Checked — no new no-movement items")));
 });
 
-/* ---------- feedback: phone -> Issues tab (via endpoint only) ---------- */
+/* ---------- feedback: phone -> Feedback AC tab (via endpoint only) ---------- */
 function deptFullForSheet(code){
   if(!code) return "";
   if(code==="UNKNOWN (confirm)") return code;
@@ -1993,6 +1997,11 @@ function sendFeedbackEntry(entry){
 function flushFeedbackQueue(){
   if(!FEEDBACK_ENDPOINT) return;
   var q=loadQueue(); if(!q.length) return;
+  /* Only Feedback AC-shaped entries (they carry a "reason") may go to the
+     receiver — drop any stale entries queued by the old form shape. */
+  var valid=q.filter(function(e){ return e && typeof e.reason==="string"; });
+  if(valid.length!==q.length) saveQueue(valid);
+  q=valid; if(!q.length) return;
   var chain=Promise.resolve();
   q.slice().forEach(function(entry){
     chain=chain.then(function(){ return sendFeedbackEntry(entry).then(function(){
@@ -2014,13 +2023,24 @@ function populateFeedbackForm(){
   var comps=COMP_ORDER.slice();
   var presentC={}; ROWS.forEach(function(r){ presentC[r.comp]=1; });
   Object.keys(presentC).forEach(function(c){ if(comps.indexOf(c)===-1) comps.push(c); });
-  compSel.innerHTML=comps.map(function(x){ return '<option value="'+escHtml(x)+'">'+escHtml(metaFor(x).short)+'</option>'; }).join("");
+  /* Feedback AC also logs calls that are not about any one component, and
+     calls about other matters entirely (certificates, grievances, letters) —
+     the sheet stores those as free text in "Regarding component". */
+  compSel.innerHTML=comps.map(function(x){ return '<option value="'+escHtml(x)+'">'+escHtml(metaFor(x).short)+'</option>'; }).join("")
+    +'<option value="No component">No component</option><option value="Other">Other</option>';
+}
+function todayInputValue(){
+  var d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
 function openFeedback(){
   populateFeedbackForm();
+  /* Every entry carries its call date — default today, changeable. */
+  document.getElementById("fb-date").value=todayInputValue();
   if(state.geo) document.getElementById("fb-block").value=state.geo;
   if(state.dept) document.getElementById("fb-dept").value=state.dept;
   if(state.comp) document.getElementById("fb-comp").value=state.comp;
+  document.getElementById("fb-comp-other-wrap").hidden = document.getElementById("fb-comp").value!=="Other";
   document.getElementById("fb-overlay").hidden=false;
 }
 function closeFeedback(){ document.getElementById("fb-overlay").hidden=true; }
@@ -2034,37 +2054,51 @@ if(fbDetailBtn) fbDetailBtn.addEventListener("click", openFeedback);
 document.getElementById("fb-close").addEventListener("click", closeFeedback);
 document.getElementById("fb-cancel").addEventListener("click", closeFeedback);
 document.getElementById("fb-overlay").addEventListener("click", function(e){ if(e.target===this) closeFeedback(); });
+document.getElementById("fb-comp").addEventListener("change", function(){
+  document.getElementById("fb-comp-other-wrap").hidden = this.value!=="Other";
+});
 document.getElementById("fb-form").addEventListener("submit", function(ev){
   ev.preventDefault();
-  var issue=document.getElementById("fb-issue").value.trim();
+  var dateVal=document.getElementById("fb-date").value; /* yyyy-mm-dd from the date input */
   var block=document.getElementById("fb-block").value;
   var deptCode=document.getElementById("fb-dept").value;
-  var comp=document.getElementById("fb-comp").value;
-  if(!issue){ fbMsg("Please write the issue — that field is required.", true); return; }
-  if(!block||!deptCode||!comp){ fbMsg("Please choose a block, department and component.", true); return; }
-  var remRaw=document.getElementById("fb-remaining").value;
+  var compSel=document.getElementById("fb-comp").value;
+  var reason=document.getElementById("fb-reason").value.trim();
+  if(!dateVal){ fbMsg("Please pick the date of the call.", true); return; }
+  if(!block||!deptCode||!compSel){ fbMsg("Please choose a block, department and what the call was regarding.", true); return; }
+  var comp=compSel;
+  if(compSel==="Other"){
+    comp=document.getElementById("fb-comp-other").value.trim();
+    if(!comp){ fbMsg("You chose “Other” — please write what the call was about.", true); return; }
+  }
+  if(!reason){ fbMsg("Please write the reason of the call — that field is required.", true); return; }
   var entry={
-    date:new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"2-digit",year:"numeric"}),
+    date:dateVal,
     block:block,
-    department:deptFullForSheet(deptCode),
     component:comp,
-    issue:issue,
-    remaining:(remRaw===""? "": Number(remRaw)),
-    status:document.getElementById("fb-status-sel").value,
-    note:document.getElementById("fb-note").value.trim()
+    department:deptFullForSheet(deptCode),
+    name:document.getElementById("fb-name").value.trim(),
+    designation:document.getElementById("fb-designation").value.trim(),
+    forwardedTo:document.getElementById("fb-forwarded").value.trim(),
+    reason:reason,
+    verdict:document.getElementById("fb-verdict").value.trim(),
+    workStatus:document.getElementById("fb-workstatus").value.trim()
   };
+  function clearFbTextFields(){
+    ["fb-name","fb-designation","fb-forwarded","fb-reason","fb-verdict","fb-workstatus","fb-comp-other"].forEach(function(id){ document.getElementById(id).value=""; });
+  }
   if(!FEEDBACK_ENDPOINT){
     entry._qid="q"+Date.now();
     var q=loadQueue(); q.push(entry); saveQueue(q);
     fbMsg("Feedback connection is being switched on — your entry is saved on this phone and will send automatically once connected", false);
     toast("Saved on this phone — will send once connected");
-    document.getElementById("fb-issue").value=""; document.getElementById("fb-note").value=""; document.getElementById("fb-remaining").value="";
+    clearFbTextFields();
     return;
   }
   var btn=document.getElementById("fb-submit"); btn.disabled=true; btn.textContent="Sending…";
   sendFeedbackEntry(entry).then(function(){
-    return fetchIssuesRows().then(function(rows){
-      var found=rows && rows.some(function(r){ return r.issue===entry.issue && r.block===entry.block; });
+    return fetchFeedbackRows().then(function(rows){
+      var found=rows && rows.some(function(r){ return r.reason===entry.reason && r.block===entry.block; });
       fbMsg(found ? "Saved to the sheet ✓" : "Saved to the sheet ✓ (sent — the log below will show it on next read)", false);
       toast("Saved to the sheet ✓");
     }).catch(function(){ fbMsg("Saved to the sheet ✓", false); });
@@ -2072,68 +2106,89 @@ document.getElementById("fb-form").addEventListener("submit", function(ev){
     entry._qid="q"+Date.now();
     var q=loadQueue(); q.push(entry); saveQueue(q);
     fbMsg("Could not reach the feedback connection — your entry is saved on this phone and will send automatically once connected", true);
-  }).then(function(){ btn.disabled=false; btn.textContent="Submit feedback"; });
+  }).then(function(){ btn.disabled=false; btn.textContent="Submit feedback"; clearFbTextFields(); });
 });
 
-/* ---------- feedback log: read the Issues tab live (read-only) ---------- */
-function issuesGvizUrl(){ return "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:json&sheet="+encodeURIComponent("Issues"); }
-function parseIssuesGviz(text){
-  var s=text.indexOf("{"), e=text.lastIndexOf("}");
-  if(s<0||e<=s) return null;
-  var table=JSON.parse(text.slice(s,e+1)).table;
-  if(!table||!table.cols||!table.rows) return null;
-  /* Real Issues-tab layout (verified live): column A is EMPTY and the table
-     starts in column B — B=S.no, C=Date, D=Block, E=Department, F=Component,
-     G=Issue, H=Remaining, I=Status, J=Note. Parse strictly by position
-     (0-based indexes 1..9 below), never by header text or column A. A row
-     counts as an issue row ONLY if B is a number AND C is a date AND G is
-     non-empty — that also excludes the separate "To call" list below the
-     table, which is ignored. */
-  function cellAt(cells,i){ return (cells&&i<cells.length&&cells[i])?cells[i]:null; }
-  function cellText(cells,i){
-    var c=cellAt(cells,i); if(!c) return "";
-    return (c.f!==undefined&&c.f!==null&&c.f!=="")?String(c.f):(c.v===null||c.v===undefined?"":String(c.v));
-  }
-  function cellDate(cells,i){
-    var c=cellAt(cells,i); if(!c) return null;
-    if(typeof c.v==="string"){
-      var m=/Date\((\d+),(\d+),(\d+)/.exec(c.v);
-      if(m) return new Date(Number(m[1]), Number(m[2]), Number(m[3]));
+/* ---------- feedback log: read the Feedback AC tab live (read-only) ---------- */
+function feedbackGvizUrl(){ return "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent("Feedback AC"); }
+/* Minimal CSV parser — quoted fields in this tab contain commas
+   (e.g. Regarding component "4, 6, 7, 8"), so a naive split won't do. */
+function parseCsvRows(text){
+  var rows=[], row=[], cur="", inQ=false;
+  for(var i=0;i<text.length;i++){
+    var ch=text.charAt(i);
+    if(inQ){
+      if(ch==='"'){ if(text.charAt(i+1)==='"'){ cur+='"'; i++; } else inQ=false; }
+      else cur+=ch;
     }
-    if(c.v instanceof Date && !isNaN(c.v)) return c.v;
-    var d=new Date(cellText(cells,i));
-    return isNaN(d)?null:d;
+    else if(ch==='"') inQ=true;
+    else if(ch===","){ row.push(cur); cur=""; }
+    else if(ch==="\n"){ row.push(cur); cur=""; rows.push(row); row=[]; }
+    else if(ch!=="\r") cur+=ch;
   }
-  var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-  function fmtSheetDate(d){
-    return String(d.getDate()).padStart(2,"0")+"-"+MONTHS[d.getMonth()]+"-"+d.getFullYear();
+  if(cur!==""||row.length){ row.push(cur); rows.push(row); }
+  return rows;
+}
+var FB_MONTHS={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+var FB_MONTH_NAMES=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function parseSheetDateStr(s){
+  s=String(s===null||s===undefined?"":s).trim();
+  if(!s) return null;
+  var m=/^(\d{1,2})[-\/ ]([A-Za-z]{3,})[-\/ ](\d{2,4})$/.exec(s); /* 07-Sep-2026 */
+  if(m){
+    var mo=FB_MONTHS[m[2].slice(0,3).toLowerCase()];
+    if(mo===undefined) return null;
+    var y=Number(m[3]); if(y<100) y+=2000;
+    return new Date(y, mo, Number(m[1]));
   }
+  m=/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})$/.exec(s); /* dd/mm/yyyy, as the sheet writes dates */
+  if(m){
+    var y2=Number(m[3]); if(y2<100) y2+=2000;
+    return new Date(y2, Number(m[2])-1, Number(m[1]));
+  }
+  var d=new Date(s);
+  return isNaN(d)?null:d;
+}
+function fmtFeedbackDate(d){
+  return String(d.getDate()).padStart(2,"0")+"-"+FB_MONTH_NAMES[d.getMonth()]+"-"+d.getFullYear();
+}
+function parseFeedbackCsv(text){
+  if(!text || /^\s*</.test(text)) return null; /* an HTML error page, not CSV */
+  /* Real Feedback AC layout: column A is EMPTY and the table runs B..L —
+     B=S.no, C=Date, D=Block, E=Regarding component, F=Department, G=Name,
+     H=Designation Talked To, I=Forwarded To, J=Reason of call,
+     K=Final Verdict, L=Work Status. Parse strictly by position (0-based
+     indexes 1..11 below), never by header text or column A. A row counts
+     ONLY if B is a number AND C is a date — that also excludes the header
+     row and the pre-numbered BLANK rows (S.no 118, 119, …) that follow the
+     filled ones. */
+  var grid=parseCsvRows(text);
   var out=[];
-  table.rows.forEach(function(r){
-    if(!r||!r.c) return;
-    var snoCell=cellAt(r.c,1);
-    var snoNum=snoCell?Number((snoCell.v!==undefined&&snoCell.v!==null&&snoCell.v!=="")?snoCell.v:snoCell.f):NaN;
-    if(!isFinite(snoNum)) return; /* column B must be a number */
-    var d=cellDate(r.c,2);
+  grid.forEach(function(cells){
+    if(!cells||cells.length<3) return;
+    var snoNum=Number(String(cells[1]===undefined?"":cells[1]).trim());
+    if(!isFinite(snoNum)||String(cells[1]).trim()==="") return; /* column B must be a number */
+    var d=parseSheetDateStr(cells[2]);
     if(!d) return; /* column C must be a date */
-    var issue=cellText(r.c,6);
-    if(!issue.trim()) return; /* column G (Issue) must be non-empty */
+    function t(i){ return String(cells[i]===undefined||cells[i]===null?"":cells[i]).trim(); }
     out.push({
       sno:String(Math.round(snoNum)),
-      date:fmtSheetDate(d),
-      block:cellText(r.c,3),
-      dept:cellText(r.c,4),
-      comp:cellText(r.c,5),
-      issue:issue,
-      remaining:cellText(r.c,7),
-      status:cellText(r.c,8),
-      note:cellText(r.c,9)
+      date:fmtFeedbackDate(d),
+      block:t(3),
+      comp:t(4),
+      dept:t(5),
+      name:t(6),
+      designation:t(7),
+      forwardedTo:t(8),
+      reason:t(9),
+      verdict:t(10),
+      workStatus:t(11)
     });
   });
   return out;
 }
-function fetchIssuesRows(){
-  var direct=issuesGvizUrl();
+function fetchFeedbackRows(){
+  var direct=feedbackGvizUrl();
   var enc=encodeURIComponent(direct);
   var tries=[
     function(){ return fetchText(direct,15000); },
@@ -2142,24 +2197,30 @@ function fetchIssuesRows(){
     function(){ return fetchText("https://api.codetabs.com/v1/proxy?quest="+direct,20000); }
   ];
   var chain=Promise.reject(new Error("start"));
-  tries.forEach(function(run){ chain=chain.catch(function(){ return run().then(function(txt){ var rows=parseIssuesGviz(txt); if(!rows) throw new Error("unparsable"); return rows; }); }); });
+  tries.forEach(function(run){ chain=chain.catch(function(){ return run().then(function(txt){ var rows=parseFeedbackCsv(txt); if(!rows) throw new Error("unparsable"); return rows; }); }); });
   return chain;
 }
 document.getElementById("fb-log-link").addEventListener("click", function(){
   var box=document.getElementById("fb-log");
   box.hidden=false;
-  box.innerHTML='<div class="notif-empty">⏳ Reading the Issues tab from the sheet…</div>';
-  fetchIssuesRows().then(function(rows){
-    if(!rows.length){ box.innerHTML='<div class="notif-empty">The Issues tab has no rows yet.</div>'; return; }
+  box.innerHTML='<div class="notif-empty">⏳ Reading the Feedback AC tab from the sheet…</div>';
+  fetchFeedbackRows().then(function(rows){
+    if(!rows.length){ box.innerHTML='<div class="notif-empty">The Feedback AC tab has no filled rows yet.</div>'; return; }
     var sorted=rows.slice().sort(function(a,b){ return (parseFloat(b.sno)||0)-(parseFloat(a.sno)||0); }); /* newest first — highest S.no first */
     box.innerHTML=sorted.map(function(r){
-      return '<div class="log-card"><div class="lt">'+escHtml((r.sno?("#"+r.sno+" · "):"")+r.block+" — "+r.comp)+'</div>'
-        +'<div class="lb">'+escHtml(r.issue)+'</div>'
-        +'<div class="lm">'+escHtml([r.date, r.dept, r.status?("Status: "+r.status):"", r.remaining?("Remaining: "+r.remaining):""].filter(Boolean).join(" · "))+'</div>'
-        +((r.note&&r.note.trim())?'<div class="ln"><strong>Note:</strong> '+escHtml(r.note)+'</div>':'')+'</div>';
+      var extra=[];
+      if(r.name) extra.push("<strong>Name:</strong> "+escHtml(r.name));
+      if(r.designation) extra.push("<strong>Designation talked to:</strong> "+escHtml(r.designation));
+      if(r.forwardedTo) extra.push("<strong>Forwarded to:</strong> "+escHtml(r.forwardedTo));
+      if(r.verdict) extra.push("<strong>Final verdict:</strong> "+escHtml(r.verdict));
+      if(r.workStatus) extra.push("<strong>Work status:</strong> "+escHtml(r.workStatus));
+      return '<div class="log-card"><div class="lt">'+escHtml((r.sno?("#"+r.sno+" · "):"")+r.block+(r.comp?(" — "+r.comp):""))+'</div>'
+        +(r.reason?'<div class="lb">'+escHtml(r.reason)+'</div>':'')
+        +'<div class="lm">'+escHtml([r.date, r.dept].filter(Boolean).join(" · "))+'</div>'
+        +(extra.length?'<div class="ln">'+extra.join("<br>")+'</div>':'')+'</div>';
     }).join("");
   }).catch(function(){
-    box.innerHTML='<div class="notif-empty">Could not read the Issues tab right now — check your connection and try again. (Reading needs the sheet to stay shared as “Anyone with the link can view”.)</div>';
+    box.innerHTML='<div class="notif-empty">Could not read the Feedback AC tab right now — check your connection and try again. (Reading needs the sheet to stay shared as “Anyone with the link can view”.)</div>';
   });
 });
 
