@@ -527,6 +527,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
 .log-card .lt{font-size:16px;font-weight:800;line-height:1.4;color:#0e241a}
 .log-card .lb{font-size:15px;line-height:1.55;color:#24382d;margin-top:3px}
 .log-card .lm{font-size:13.5px;font-weight:700;color:#4a6353;margin-top:5px}
+.log-card .ln{font-size:14px;line-height:1.55;color:#24382d;margin-top:6px;padding-top:6px;border-top:1px dashed #cfe0d4}
 .fb-field{margin-top:13px}
 .fb-field label{display:block;font-size:15px;font-weight:800;color:#0e241a;margin-bottom:6px}
 .fb-field select,.fb-field input,.fb-field textarea{width:100%;border:1.5px solid #9db8a7;background:#ffffff;color:#14231b;border-radius:11px;padding:11px 12px;font-size:16px;line-height:1.4;font-family:inherit;min-height:48px}
@@ -1870,9 +1871,38 @@ function computeNoMovement(snap){
   });
   return out;
 }
+function snapAgeMs(snap){
+  var t=new Date(snap&&snap.savedAt).getTime();
+  return isNaN(t)?Infinity:(Date.now()-t);
+}
+/* Self-heal: drop any stored notification that was computed from a same-day
+   baseline (its "since" date is the day it was created, or today) — those are
+   the false alarms produced before the 24-hour guard existed. Legitimate
+   notifications always come from a baseline saved on an earlier day. */
+function healNotifications(){
+  var items=loadNotifs();
+  if(!items.length) return;
+  var todayStr=new Date().toDateString();
+  var kept=items.filter(function(n){
+    var sinceStr=null;
+    if(n.since){ var sd=new Date(n.since); if(!isNaN(sd)) sinceStr=sd.toDateString(); }
+    if(!sinceStr){
+      var m=/since (.+?) —/.exec(n.body||"");
+      if(m){ var pd=new Date(m[1]); if(!isNaN(pd)) sinceStr=pd.toDateString(); }
+    }
+    if(!sinceStr) return true;
+    var createdStr=new Date(n.createdAt).toDateString();
+    return sinceStr!==createdStr && sinceStr!==todayStr;
+  });
+  if(kept.length!==items.length) saveNotifs(kept);
+}
 function runWeeklyCheck(force){
   var snap=lsGet(SNAP_KEY);
   if(!snap||!snap.values){ saveBaseline(null); return {created:0, first:true}; }
+  /* NEVER compare against a snapshot less than 24 hours old — a baseline
+     saved today (or minutes ago) would flag every row as "no movement".
+     Zero notifications; the panel explains there is nothing to compare yet. */
+  if(snapAgeMs(snap)<24*3600000) return {created:0, fresh:true};
   var now=new Date();
   var days=(now.getTime()-new Date(snap.savedAt).getTime())/86400000;
   var isMonday=now.getDay()===1;
@@ -1884,7 +1914,7 @@ function runWeeklyCheck(force){
   var fresh=stuck.map(function(r,i){
     var remaining=r.t2-r.aot;
     return {
-      id:"n"+now.getTime()+"-"+i, read:false, createdAt:now.toISOString(),
+      id:"n"+now.getTime()+"-"+i, read:false, createdAt:now.toISOString(), since:snap.savedAt,
       comp:r.comp, dept:r.dept, geo:r.geo,
       title:"No movement — "+metaFor(r.comp).short+" · "+r.geo+" ("+r.dept+")",
       body:"No change since "+snapDate+" — "+fmt(r.aot)+" made, "+fmt(remaining)+" left"
@@ -1903,7 +1933,13 @@ function renderNotifPanel(){
   var list=document.getElementById("notif-list");
   var items=loadNotifs();
   if(!items.length){
-    list.innerHTML='<div class="notif-empty">No notifications yet. When the weekly check finds a block with a target still to reach and no movement, it will appear here in plain, readable text.</div>';
+    var curSnap=lsGet(SNAP_KEY);
+    if(curSnap&&curSnap.savedAt&&snapAgeMs(curSnap)<24*3600000){
+      var baseDate=new Date(curSnap.savedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+      list.innerHTML='<div class="notif-empty">Baseline saved '+escHtml(baseDate)+' — nothing to compare yet. First real check runs next Monday.</div>';
+    } else {
+      list.innerHTML='<div class="notif-empty">No notifications yet. When the weekly check finds a block with a target still to reach and no movement, it will appear here in plain, readable text.</div>';
+    }
   } else {
     list.innerHTML="";
     items.forEach(function(n){
@@ -1937,7 +1973,7 @@ document.getElementById("notif-overlay").addEventListener("click", function(e){ 
 document.getElementById("notif-check-now").addEventListener("click", function(){
   var res=runWeeklyCheck(true);
   renderNotifPanel(); updateBellBadge();
-  toast(res.first ? "Baseline saved — tap Check now again after data changes" : (res.created? res.created+" no-movement item"+(res.created>1?"s":"")+" found" : "Checked — no new no-movement items"));
+  toast(res.first ? "Baseline saved — nothing to compare yet. First real check runs next Monday." : (res.fresh ? "Baseline saved today — nothing to compare yet. First real check runs next Monday." : (res.created? res.created+" no-movement item"+(res.created>1?"s":"")+" found" : "Checked — no new no-movement items")));
 });
 
 /* ---------- feedback: phone -> Issues tab (via endpoint only) ---------- */
@@ -2046,18 +2082,53 @@ function parseIssuesGviz(text){
   if(s<0||e<=s) return null;
   var table=JSON.parse(text.slice(s,e+1)).table;
   if(!table||!table.cols||!table.rows) return null;
-  var labels=table.cols.map(function(c){ return String(c.label||"").trim().toLowerCase(); });
-  function idxOf(){ for(var a=0;a<arguments.length;a++){ var i=labels.indexOf(arguments[a]); if(i>-1) return i; } return -1; }
-  var iSno=idxOf("s.no","sno","s. no","serial","s_no");
-  var iDate=idxOf("date"), iBlock=idxOf("block"), iDept=idxOf("department"), iComp=idxOf("component"),
-      iIssue=idxOf("issue"), iRem=idxOf("remaining"), iStatus=idxOf("status"), iNote=idxOf("note");
-  if(iIssue===-1 && iBlock===-1) return null;
-  function val(cells,i){ if(i<0||!cells||!cells[i]) return ""; var c=cells[i]; return (c.f!==undefined&&c.f!==null&&c.f!=="")?String(c.f):(c.v===null||c.v===undefined?"":String(c.v)); }
+  /* Real Issues-tab layout (verified live): column A is EMPTY and the table
+     starts in column B — B=S.no, C=Date, D=Block, E=Department, F=Component,
+     G=Issue, H=Remaining, I=Status, J=Note. Parse strictly by position
+     (0-based indexes 1..9 below), never by header text or column A. A row
+     counts as an issue row ONLY if B is a number AND C is a date AND G is
+     non-empty — that also excludes the separate "To call" list below the
+     table, which is ignored. */
+  function cellAt(cells,i){ return (cells&&i<cells.length&&cells[i])?cells[i]:null; }
+  function cellText(cells,i){
+    var c=cellAt(cells,i); if(!c) return "";
+    return (c.f!==undefined&&c.f!==null&&c.f!=="")?String(c.f):(c.v===null||c.v===undefined?"":String(c.v));
+  }
+  function cellDate(cells,i){
+    var c=cellAt(cells,i); if(!c) return null;
+    if(typeof c.v==="string"){
+      var m=/Date\((\d+),(\d+),(\d+)/.exec(c.v);
+      if(m) return new Date(Number(m[1]), Number(m[2]), Number(m[3]));
+    }
+    if(c.v instanceof Date && !isNaN(c.v)) return c.v;
+    var d=new Date(cellText(cells,i));
+    return isNaN(d)?null:d;
+  }
+  var MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  function fmtSheetDate(d){
+    return String(d.getDate()).padStart(2,"0")+"-"+MONTHS[d.getMonth()]+"-"+d.getFullYear();
+  }
   var out=[];
   table.rows.forEach(function(r){
     if(!r||!r.c) return;
-    var o={ sno:val(r.c,iSno), date:val(r.c,iDate), block:val(r.c,iBlock), dept:val(r.c,iDept), comp:val(r.c,iComp), issue:val(r.c,iIssue), remaining:val(r.c,iRem), status:val(r.c,iStatus), note:val(r.c,iNote) };
-    if(o.issue||o.block||o.comp) out.push(o);
+    var snoCell=cellAt(r.c,1);
+    var snoNum=snoCell?Number((snoCell.v!==undefined&&snoCell.v!==null&&snoCell.v!=="")?snoCell.v:snoCell.f):NaN;
+    if(!isFinite(snoNum)) return; /* column B must be a number */
+    var d=cellDate(r.c,2);
+    if(!d) return; /* column C must be a date */
+    var issue=cellText(r.c,6);
+    if(!issue.trim()) return; /* column G (Issue) must be non-empty */
+    out.push({
+      sno:String(Math.round(snoNum)),
+      date:fmtSheetDate(d),
+      block:cellText(r.c,3),
+      dept:cellText(r.c,4),
+      comp:cellText(r.c,5),
+      issue:issue,
+      remaining:cellText(r.c,7),
+      status:cellText(r.c,8),
+      note:cellText(r.c,9)
+    });
   });
   return out;
 }
@@ -2080,11 +2151,12 @@ document.getElementById("fb-log-link").addEventListener("click", function(){
   box.innerHTML='<div class="notif-empty">⏳ Reading the Issues tab from the sheet…</div>';
   fetchIssuesRows().then(function(rows){
     if(!rows.length){ box.innerHTML='<div class="notif-empty">The Issues tab has no rows yet.</div>'; return; }
-    var sorted=rows.slice().reverse(); /* newest first */
+    var sorted=rows.slice().sort(function(a,b){ return (parseFloat(b.sno)||0)-(parseFloat(a.sno)||0); }); /* newest first — highest S.no first */
     box.innerHTML=sorted.map(function(r){
       return '<div class="log-card"><div class="lt">'+escHtml((r.sno?("#"+r.sno+" · "):"")+r.block+" — "+r.comp)+'</div>'
         +'<div class="lb">'+escHtml(r.issue)+'</div>'
-        +'<div class="lm">'+escHtml([r.date, r.status?("Status: "+r.status):"", r.remaining?("Remaining: "+r.remaining):""].filter(Boolean).join(" · "))+'</div></div>';
+        +'<div class="lm">'+escHtml([r.date, r.dept, r.status?("Status: "+r.status):"", r.remaining?("Remaining: "+r.remaining):""].filter(Boolean).join(" · "))+'</div>'
+        +((r.note&&r.note.trim())?'<div class="ln"><strong>Note:</strong> '+escHtml(r.note)+'</div>':'')+'</div>';
     }).join("");
   }).catch(function(){
     box.innerHTML='<div class="notif-empty">Could not read the Issues tab right now — check your connection and try again. (Reading needs the sheet to stay shared as “Anyone with the link can view”.)</div>';
@@ -2095,10 +2167,12 @@ document.getElementById("fb-log-link").addEventListener("click", function(){
 var _dataReadyRan=false;
 function onLiveDataReady(){
   if(_dataReadyRan) return; _dataReadyRan=true;
+  try{ healNotifications(); }catch(e){}
   try{ runWeeklyCheck(false); }catch(e){}
   try{ flushFeedbackQueue(); }catch(e){}
   updateBellBadge();
 }
+try{ healNotifications(); }catch(e){}
 updateBellBadge();
 
 renderHome();
