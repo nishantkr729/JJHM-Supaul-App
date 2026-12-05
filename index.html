@@ -506,6 +506,35 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
   .map-tile{min-height:90px; padding:9px 8px}
   .map-tile .tv{font-size:17px}
 }
+
+/* ---------- notification bell + READABLE panels (solid light, dark text) ---------- */
+.bellbtn{position:relative;border:1.5px solid var(--green-mid);background:var(--chip);color:var(--green);border-radius:10px;padding:8px 13px;font-weight:800;font-size:15px;min-height:44px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+@media (prefers-color-scheme: dark){.bellbtn{color:var(--leaf)}}
+.bellbadge{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;border-radius:999px;background:#c62828;color:#fff;font-size:12px;font-weight:900;line-height:22px;text-align:center;padding:0 5px;border:2px solid var(--bg)}
+.fbbtn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 12px;font-weight:800;font-size:13.5px;min-height:44px;white-space:nowrap}
+.panel-overlay{position:fixed;inset:0;z-index:95;background:rgba(4,25,17,.72);display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow-y:auto}
+.panel-sheet{background:#ffffff;color:#14231b;border-radius:18px;padding:18px;max-width:520px;width:100%;margin:auto;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.panel-sheet h3{font-size:19px;color:#0e241a;margin:0}
+.panel-sub{font-size:15px;line-height:1.55;color:#33473b;margin:8px 0 0}
+.panel-close{border:1.5px solid #b9cec0;background:#eef5f0;color:#0e241a;border-radius:10px;width:42px;height:42px;min-height:42px;font-size:15px;font-weight:900;flex:none}
+.notif-card{display:block;width:100%;text-align:left;background:#f2f7f3;border:1.5px solid #cfe0d4;border-radius:13px;padding:13px 14px;margin-top:10px;color:#14231b}
+.notif-card .nt{font-size:16px;font-weight:800;line-height:1.4;color:#0e241a}
+.notif-card .nb{font-size:15px;line-height:1.55;color:#24382d;margin-top:3px}
+.notif-empty{background:#f2f7f3;border:1.5px dashed #b9cec0;border-radius:13px;padding:16px;font-size:15px;line-height:1.55;color:#24382d;margin-top:12px}
+.panel-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.panel-actions .btn-primary{flex:1;justify-content:center}
+.log-card{background:#f2f7f3;border:1.5px solid #cfe0d4;border-radius:13px;padding:13px 14px;margin-top:10px;color:#14231b}
+.log-card .lt{font-size:16px;font-weight:800;line-height:1.4;color:#0e241a}
+.log-card .lb{font-size:15px;line-height:1.55;color:#24382d;margin-top:3px}
+.log-card .lm{font-size:13.5px;font-weight:700;color:#4a6353;margin-top:5px}
+.fb-field{margin-top:13px}
+.fb-field label{display:block;font-size:15px;font-weight:800;color:#0e241a;margin-bottom:6px}
+.fb-field select,.fb-field input,.fb-field textarea{width:100%;border:1.5px solid #9db8a7;background:#ffffff;color:#14231b;border-radius:11px;padding:11px 12px;font-size:16px;line-height:1.4;font-family:inherit;min-height:48px}
+.fb-field textarea{min-height:84px;resize:vertical}
+.fb-status{margin-top:13px;font-size:15px;line-height:1.55;font-weight:700;color:#0b5d3b;background:#e7f3ea;border:1.5px solid #b9cec0;border-radius:11px;padding:11px 12px}
+.fb-status.err{color:#8f241b;background:#fdecea;border-color:#e5b3ad}
+.linklike{border:none;background:none;color:#0b5d3b;font-weight:800;font-size:15px;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;min-height:44px}
+
 </style>
 </head>
 <body>
@@ -531,6 +560,8 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     <span class="spacer"></span>
     <a class="sheetlink" href="https://docs.google.com/spreadsheets/d/1EPtBeTEZSgZamkM3NJTrK0jY_r9B16IjGGNEcJYY5l0/edit?usp=sharing" target="_blank" rel="noopener">📄 Open sheet</a>
     <button type="button" class="refreshbtn" id="refresh-btn" aria-live="polite"><span class="ric" aria-hidden="true">🔄</span><span id="refresh-label">Refresh</span></button>
+    <button type="button" class="bellbtn" id="bell-btn" aria-label="Notifications">🔔<span class="bellbadge" id="bell-badge" hidden>0</span></button>
+    <button type="button" class="fbbtn" id="fb-open-header">📝 Feedback</button>
   </div>
 </div>
 <div class="fallback-banner" id="fallback-banner" hidden>
@@ -652,6 +683,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     <div class="note-line" id="d-note" hidden></div>
     <div class="actions-row">
       <button class="btn-primary btn-share" type="button" id="share-number">📤 Share this number</button>
+      <button class="btn-ghost" type="button" id="feedback-open-detail" style="flex:1 1 100%;justify-content:center">📝 Feedback / Report issue</button>
       <button class="btn-primary" type="button" id="open-shot">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
         📸 Screenshot card
@@ -706,6 +738,49 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     <img id="share-img" alt="Preview of the share card — the exact image that will be sent" />
     <button class="btn-primary" type="button" id="share-do" disabled>⏳ Preparing card…</button>
     <p class="share-note" id="share-note"></p>
+  </div>
+</div>
+
+
+<!-- ============ NOTIFICATIONS PANEL (solid light, dark text — readable) ============ -->
+<div class="panel-overlay" id="notif-overlay" hidden>
+  <div class="panel-sheet" role="dialog" aria-modal="true" aria-label="Notifications">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+      <div><h3>🔔 Notifications</h3><p class="panel-sub">Weekly no-movement check — places with a target still to reach that did not move since the last check. Tap any item to open its data.</p></div>
+      <button class="panel-close" type="button" id="notif-close" aria-label="Close notifications">✕</button>
+    </div>
+    <div id="notif-list"></div>
+    <div class="panel-actions">
+      <button class="btn-primary" type="button" id="notif-check-now">🔍 Check now</button>
+      <button class="btn-ghost" type="button" id="notif-close2">Close</button>
+    </div>
+    <p class="panel-sub" id="notif-meta"></p>
+  </div>
+</div>
+
+<!-- ============ FEEDBACK FORM + LOG ============ -->
+<div class="panel-overlay" id="fb-overlay" hidden>
+  <div class="panel-sheet" role="dialog" aria-modal="true" aria-label="Feedback — report an issue">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+      <div><h3>📝 Feedback / Report issue</h3><p class="panel-sub">Adds one row to the <b>Issues</b> tab of the sheet, in its exact format. Nothing here changes Master_Data.</p></div>
+      <button class="panel-close" type="button" id="fb-close" aria-label="Close feedback form">✕</button>
+    </div>
+    <form id="fb-form" novalidate>
+      <div class="fb-field"><label for="fb-block">Block / Place *</label><select id="fb-block" required></select></div>
+      <div class="fb-field"><label for="fb-dept">Department *</label><select id="fb-dept" required></select></div>
+      <div class="fb-field"><label for="fb-comp">Component *</label><select id="fb-comp" required></select></div>
+      <div class="fb-field"><label for="fb-issue">Issue *</label><textarea id="fb-issue" required placeholder="What is the issue? e.g. Work stopped, material not supplied…"></textarea></div>
+      <div class="fb-field"><label for="fb-remaining">Remaining (number, optional)</label><input id="fb-remaining" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 6" /></div>
+      <div class="fb-field"><label for="fb-status-sel">Status</label><select id="fb-status-sel"><option>No response</option><option>In progress</option><option>Stopped</option><option>Resolved</option><option>Waiting for call</option></select></div>
+      <div class="fb-field"><label for="fb-note">Note (optional)</label><input id="fb-note" type="text" placeholder="Any extra detail" /></div>
+      <div class="fb-status" id="fb-msg" hidden></div>
+      <div class="panel-actions">
+        <button class="btn-primary" type="submit" id="fb-submit">Submit feedback</button>
+        <button class="btn-ghost" type="button" id="fb-cancel">Cancel</button>
+      </div>
+    </form>
+    <button class="linklike" type="button" id="fb-log-link">📋 View feedback log (Issues tab, live from the sheet)</button>
+    <div id="fb-log" hidden></div>
   </div>
 </div>
 
@@ -1733,17 +1808,298 @@ function loadLiveData(manual){
     document.getElementById("refresh-label").textContent="Refresh";
     applyLiveRows(rows);
     setLiveUI("live");
+    onLiveDataReady();
     toast("Live data loaded from Google Sheet — "+rows.length+" rows · "+fetchTimeStr());
   }).catch(function(){
     liveBusy=false;
     btn.classList.remove("busy");
     document.getElementById("refresh-label").textContent="Refresh";
     setLiveUI(liveLoaded?"stale":"fallback");
+    onLiveDataReady();
     if(manual) toast(liveLoaded ? "Refresh failed — showing the last live copy" : "Couldn't reach the Google Sheet — showing saved copy");
   });
 }
 document.getElementById("refresh-btn").addEventListener("click", function(){ loadLiveData(true); });
 document.getElementById("retry-btn").addEventListener("click", function(){ loadLiveData(true); });
+
+
+/* ---------- FEATURE 1+2: in-app notifications + feedback ----------
+   Everything lives INSIDE the app — no chat messages. The weekly check is
+   computed here from the live sheet rows; the baseline snapshot and the
+   notification history live in localStorage on this device only. */
+var FEEDBACK_ENDPOINT = "https://script.google.com/macros/s/AKfycbzPw5Q96UafRaSGOHcQ3vuNTayV4weIql5XpC647_AoKQygcgK9N_JS5qFrZ4Ow0GA/exec";
+var SNAP_KEY = "jjhm_snapshot_v1";
+var NOTIF_KEY = "jjhm_notifications_v1";
+var QUEUE_KEY = "jjhm_feedback_queue";
+var ULB_PLACES = ["Birpur (NP)","Nirmali (NP)","Pipra Nagar Panchayat","Simrahi  Nagar Panchayat","Supaul (Nagar Parishad)","Triveniganj Nagar Parishad"];
+
+function lsGet(k){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function snapKeyFor(r){ return r.comp+"|"+r.dept+"|"+r.geo; }
+function weekKeyOf(d){
+  var x=new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  var day=(x.getDay()+6)%7; /* Mon=0 */
+  x.setDate(x.getDate()-day);
+  return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+}
+function currentValues(){
+  var v={}; ROWS.forEach(function(r){ v[snapKeyFor(r)]=r.aot; }); return v;
+}
+function saveBaseline(lastCheckWeek){
+  var prev=lsGet(SNAP_KEY)||{};
+  lsSet(SNAP_KEY, { savedAt:new Date().toISOString(), values:currentValues(), lastCheckWeek:lastCheckWeek||prev.lastCheckWeek||null });
+}
+function loadNotifs(){ var n=lsGet(NOTIF_KEY); return Array.isArray(n)?n:[]; }
+function saveNotifs(n){ lsSet(NOTIF_KEY, n); }
+function unreadCount(){ return loadNotifs().filter(function(n){ return !n.read; }).length; }
+function updateBellBadge(){
+  var b=document.getElementById("bell-badge"); if(!b) return;
+  var c=unreadCount();
+  b.hidden = c===0; b.textContent = c>99?"99+":String(c);
+}
+function computeNoMovement(snap){
+  var out=[];
+  ROWS.forEach(function(r){
+    if(r.t2===null||r.t2===undefined||!(r.t2>0)) return; /* operational target must be set */
+    var remaining=r.t2-r.aot;
+    if(remaining<=0) return;
+    var prev=snap.values[snapKeyFor(r)];
+    if(prev===undefined||prev===null) return;
+    if(Number(prev)!==Number(r.aot)) return; /* moved — not a no-movement row */
+    out.push(r);
+  });
+  return out;
+}
+function runWeeklyCheck(force){
+  var snap=lsGet(SNAP_KEY);
+  if(!snap||!snap.values){ saveBaseline(null); return {created:0, first:true}; }
+  var now=new Date();
+  var days=(now.getTime()-new Date(snap.savedAt).getTime())/86400000;
+  var isMonday=now.getDay()===1;
+  var wk=weekKeyOf(now);
+  var due=(isMonday||days>=7) && snap.lastCheckWeek!==wk;
+  if(!force && !due) return {created:0, skipped:true};
+  var stuck=computeNoMovement(snap);
+  var snapDate=new Date(snap.savedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+  var fresh=stuck.map(function(r,i){
+    var remaining=r.t2-r.aot;
+    return {
+      id:"n"+now.getTime()+"-"+i, read:false, createdAt:now.toISOString(),
+      comp:r.comp, dept:r.dept, geo:r.geo,
+      title:"No movement — "+metaFor(r.comp).short+" · "+r.geo+" ("+r.dept+")",
+      body:"No change since "+snapDate+" — "+fmt(r.aot)+" made, "+fmt(remaining)+" left"
+    };
+  });
+  var all=fresh.concat(loadNotifs());
+  var cutoff=now.getTime()-28*86400000; /* keep the last 4 weeks */
+  all=all.filter(function(n){ return new Date(n.createdAt).getTime()>=cutoff; }).slice(0,120);
+  saveNotifs(all);
+  saveBaseline(wk);
+  updateBellBadge();
+  return {created:fresh.length};
+}
+function escHtml(s){ return String(s===null||s===undefined?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function renderNotifPanel(){
+  var list=document.getElementById("notif-list");
+  var items=loadNotifs();
+  if(!items.length){
+    list.innerHTML='<div class="notif-empty">No notifications yet. When the weekly check finds a block with a target still to reach and no movement, it will appear here in plain, readable text.</div>';
+  } else {
+    list.innerHTML="";
+    items.forEach(function(n){
+      var b=document.createElement("button");
+      b.type="button"; b.className="notif-card";
+      b.innerHTML='<span class="nt">'+escHtml(n.title)+'</span><span class="nb" style="display:block">'+escHtml(n.body)+'</span>';
+      b.addEventListener("click", function(){
+        document.getElementById("notif-overlay").hidden=true;
+        openDetail(n.comp, n.dept, n.geo);
+      });
+      list.appendChild(b);
+    });
+  }
+  var snap=lsGet(SNAP_KEY);
+  var meta=document.getElementById("notif-meta");
+  if(meta) meta.textContent = snap ? "Baseline saved "+new Date(snap.savedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+" · The check runs on Mondays, or whenever 7 days have passed — or tap Check now." : "";
+}
+function openNotifPanel(){
+  renderNotifPanel();
+  document.getElementById("notif-overlay").hidden=false;
+  /* Opening the panel marks everything read and clears the badge. */
+  var items=loadNotifs(); var changed=false;
+  items.forEach(function(n){ if(!n.read){ n.read=true; changed=true; } });
+  if(changed) saveNotifs(items);
+  updateBellBadge();
+}
+document.getElementById("bell-btn").addEventListener("click", openNotifPanel);
+document.getElementById("notif-close").addEventListener("click", function(){ document.getElementById("notif-overlay").hidden=true; });
+document.getElementById("notif-close2").addEventListener("click", function(){ document.getElementById("notif-overlay").hidden=true; });
+document.getElementById("notif-overlay").addEventListener("click", function(e){ if(e.target===this) this.hidden=true; });
+document.getElementById("notif-check-now").addEventListener("click", function(){
+  var res=runWeeklyCheck(true);
+  renderNotifPanel(); updateBellBadge();
+  toast(res.first ? "Baseline saved — tap Check now again after data changes" : (res.created? res.created+" no-movement item"+(res.created>1?"s":"")+" found" : "Checked — no new no-movement items"));
+});
+
+/* ---------- feedback: phone -> Issues tab (via endpoint only) ---------- */
+function deptFullForSheet(code){
+  if(!code) return "";
+  if(code==="UNKNOWN (confirm)") return code;
+  var base=DEPT_FULL[code]||code;
+  if(/Department/i.test(base)) return base+" ("+code+")";
+  return base+" Department ("+code+")";
+}
+function loadQueue(){ var q=lsGet(QUEUE_KEY); return Array.isArray(q)?q:[]; }
+function saveQueue(q){ lsSet(QUEUE_KEY, q); }
+function sendFeedbackEntry(entry){
+  return fetch(FEEDBACK_ENDPOINT, { method:"POST", headers:{"Content-Type":"text/plain"}, body:JSON.stringify(entry) })
+    .then(function(res){ if(!res.ok) throw new Error("status "+res.status); return res; });
+}
+function flushFeedbackQueue(){
+  if(!FEEDBACK_ENDPOINT) return;
+  var q=loadQueue(); if(!q.length) return;
+  var chain=Promise.resolve();
+  q.slice().forEach(function(entry){
+    chain=chain.then(function(){ return sendFeedbackEntry(entry).then(function(){
+      var cur=loadQueue().filter(function(e){ return e._qid!==entry._qid; }); saveQueue(cur);
+    }).catch(function(){}); });
+  });
+}
+function populateFeedbackForm(){
+  var blockSel=document.getElementById("fb-block");
+  var deptSel=document.getElementById("fb-dept");
+  var compSel=document.getElementById("fb-comp");
+  if(blockSel.options.length) return;
+  var places=BLOCK_GRID.concat(ULB_PLACES);
+  var seenP={}; ROWS.forEach(function(r){ if(!seenP[r.geo]){ seenP[r.geo]=1; if(places.indexOf(r.geo)===-1) places.push(r.geo); } });
+  blockSel.innerHTML=places.map(function(x){ return '<option value="'+escHtml(x)+'">'+escHtml(x)+'</option>'; }).join("");
+  var depts=ALL_DEPTS.slice();
+  ROWS.forEach(function(r){ if(depts.indexOf(r.dept)===-1) depts.push(r.dept); });
+  deptSel.innerHTML=depts.map(function(x){ return '<option value="'+escHtml(x)+'">'+escHtml(x)+'</option>'; }).join("");
+  var comps=COMP_ORDER.slice();
+  var presentC={}; ROWS.forEach(function(r){ presentC[r.comp]=1; });
+  Object.keys(presentC).forEach(function(c){ if(comps.indexOf(c)===-1) comps.push(c); });
+  compSel.innerHTML=comps.map(function(x){ return '<option value="'+escHtml(x)+'">'+escHtml(metaFor(x).short)+'</option>'; }).join("");
+}
+function openFeedback(){
+  populateFeedbackForm();
+  if(state.geo) document.getElementById("fb-block").value=state.geo;
+  if(state.dept) document.getElementById("fb-dept").value=state.dept;
+  if(state.comp) document.getElementById("fb-comp").value=state.comp;
+  document.getElementById("fb-overlay").hidden=false;
+}
+function closeFeedback(){ document.getElementById("fb-overlay").hidden=true; }
+function fbMsg(text, isErr){
+  var m=document.getElementById("fb-msg");
+  m.hidden=false; m.textContent=text; m.className="fb-status"+(isErr?" err":"");
+}
+document.getElementById("fb-open-header").addEventListener("click", openFeedback);
+var fbDetailBtn=document.getElementById("feedback-open-detail");
+if(fbDetailBtn) fbDetailBtn.addEventListener("click", openFeedback);
+document.getElementById("fb-close").addEventListener("click", closeFeedback);
+document.getElementById("fb-cancel").addEventListener("click", closeFeedback);
+document.getElementById("fb-overlay").addEventListener("click", function(e){ if(e.target===this) closeFeedback(); });
+document.getElementById("fb-form").addEventListener("submit", function(ev){
+  ev.preventDefault();
+  var issue=document.getElementById("fb-issue").value.trim();
+  var block=document.getElementById("fb-block").value;
+  var deptCode=document.getElementById("fb-dept").value;
+  var comp=document.getElementById("fb-comp").value;
+  if(!issue){ fbMsg("Please write the issue — that field is required.", true); return; }
+  if(!block||!deptCode||!comp){ fbMsg("Please choose a block, department and component.", true); return; }
+  var remRaw=document.getElementById("fb-remaining").value;
+  var entry={
+    date:new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"2-digit",year:"numeric"}),
+    block:block,
+    department:deptFullForSheet(deptCode),
+    component:comp,
+    issue:issue,
+    remaining:(remRaw===""? "": Number(remRaw)),
+    status:document.getElementById("fb-status-sel").value,
+    note:document.getElementById("fb-note").value.trim()
+  };
+  if(!FEEDBACK_ENDPOINT){
+    entry._qid="q"+Date.now();
+    var q=loadQueue(); q.push(entry); saveQueue(q);
+    fbMsg("Feedback connection is being switched on — your entry is saved on this phone and will send automatically once connected", false);
+    toast("Saved on this phone — will send once connected");
+    document.getElementById("fb-issue").value=""; document.getElementById("fb-note").value=""; document.getElementById("fb-remaining").value="";
+    return;
+  }
+  var btn=document.getElementById("fb-submit"); btn.disabled=true; btn.textContent="Sending…";
+  sendFeedbackEntry(entry).then(function(){
+    return fetchIssuesRows().then(function(rows){
+      var found=rows && rows.some(function(r){ return r.issue===entry.issue && r.block===entry.block; });
+      fbMsg(found ? "Saved to the sheet ✓" : "Saved to the sheet ✓ (sent — the log below will show it on next read)", false);
+      toast("Saved to the sheet ✓");
+    }).catch(function(){ fbMsg("Saved to the sheet ✓", false); });
+  }).catch(function(){
+    entry._qid="q"+Date.now();
+    var q=loadQueue(); q.push(entry); saveQueue(q);
+    fbMsg("Could not reach the feedback connection — your entry is saved on this phone and will send automatically once connected", true);
+  }).then(function(){ btn.disabled=false; btn.textContent="Submit feedback"; });
+});
+
+/* ---------- feedback log: read the Issues tab live (read-only) ---------- */
+function issuesGvizUrl(){ return "https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:json&sheet="+encodeURIComponent("Issues"); }
+function parseIssuesGviz(text){
+  var s=text.indexOf("{"), e=text.lastIndexOf("}");
+  if(s<0||e<=s) return null;
+  var table=JSON.parse(text.slice(s,e+1)).table;
+  if(!table||!table.cols||!table.rows) return null;
+  var labels=table.cols.map(function(c){ return String(c.label||"").trim().toLowerCase(); });
+  function idxOf(){ for(var a=0;a<arguments.length;a++){ var i=labels.indexOf(arguments[a]); if(i>-1) return i; } return -1; }
+  var iSno=idxOf("s.no","sno","s. no","serial","s_no");
+  var iDate=idxOf("date"), iBlock=idxOf("block"), iDept=idxOf("department"), iComp=idxOf("component"),
+      iIssue=idxOf("issue"), iRem=idxOf("remaining"), iStatus=idxOf("status"), iNote=idxOf("note");
+  if(iIssue===-1 && iBlock===-1) return null;
+  function val(cells,i){ if(i<0||!cells||!cells[i]) return ""; var c=cells[i]; return (c.f!==undefined&&c.f!==null&&c.f!=="")?String(c.f):(c.v===null||c.v===undefined?"":String(c.v)); }
+  var out=[];
+  table.rows.forEach(function(r){
+    if(!r||!r.c) return;
+    var o={ sno:val(r.c,iSno), date:val(r.c,iDate), block:val(r.c,iBlock), dept:val(r.c,iDept), comp:val(r.c,iComp), issue:val(r.c,iIssue), remaining:val(r.c,iRem), status:val(r.c,iStatus), note:val(r.c,iNote) };
+    if(o.issue||o.block||o.comp) out.push(o);
+  });
+  return out;
+}
+function fetchIssuesRows(){
+  var direct=issuesGvizUrl();
+  var enc=encodeURIComponent(direct);
+  var tries=[
+    function(){ return fetchText(direct,15000); },
+    function(){ return fetchText("https://api.allorigins.win/raw?url="+enc,20000); },
+    function(){ return fetchText("https://corsproxy.link/?url="+enc,20000); },
+    function(){ return fetchText("https://api.codetabs.com/v1/proxy?quest="+direct,20000); }
+  ];
+  var chain=Promise.reject(new Error("start"));
+  tries.forEach(function(run){ chain=chain.catch(function(){ return run().then(function(txt){ var rows=parseIssuesGviz(txt); if(!rows) throw new Error("unparsable"); return rows; }); }); });
+  return chain;
+}
+document.getElementById("fb-log-link").addEventListener("click", function(){
+  var box=document.getElementById("fb-log");
+  box.hidden=false;
+  box.innerHTML='<div class="notif-empty">⏳ Reading the Issues tab from the sheet…</div>';
+  fetchIssuesRows().then(function(rows){
+    if(!rows.length){ box.innerHTML='<div class="notif-empty">The Issues tab has no rows yet.</div>'; return; }
+    var sorted=rows.slice().reverse(); /* newest first */
+    box.innerHTML=sorted.map(function(r){
+      return '<div class="log-card"><div class="lt">'+escHtml((r.sno?("#"+r.sno+" · "):"")+r.block+" — "+r.comp)+'</div>'
+        +'<div class="lb">'+escHtml(r.issue)+'</div>'
+        +'<div class="lm">'+escHtml([r.date, r.status?("Status: "+r.status):"", r.remaining?("Remaining: "+r.remaining):""].filter(Boolean).join(" · "))+'</div></div>';
+    }).join("");
+  }).catch(function(){
+    box.innerHTML='<div class="notif-empty">Could not read the Issues tab right now — check your connection and try again. (Reading needs the sheet to stay shared as “Anyone with the link can view”.)</div>';
+  });
+});
+
+/* Runs once live (or saved-copy) data is in place: weekly check + send any queued feedback. */
+var _dataReadyRan=false;
+function onLiveDataReady(){
+  if(_dataReadyRan) return; _dataReadyRan=true;
+  try{ runWeeklyCheck(false); }catch(e){}
+  try{ flushFeedbackQueue(); }catch(e){}
+  updateBellBadge();
+}
+updateBellBadge();
 
 renderHome();
 show("home");
