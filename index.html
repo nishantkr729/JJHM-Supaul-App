@@ -851,32 +851,34 @@ function fmt(n){
 }
 function fmtPct(p){ return (Math.round(p*1000)/10).toLocaleString("en-IN")+"%"; }
 
-/* PRIMARY TARGET RULE — chosen PER ROW, never at the aggregate level:
-   a row's primary target is its Patna target (T1) when T1 is set (>0 and
-   below the district-level carve-out), otherwise its Operational target
-   (T2) when set, otherwise no target. Every aggregate's target is the SUM
-   of its rows' primary targets, so a department whose target exists only
-   in T1 (e.g. Pond → UDHD, T1=1) is counted in the combined total too
-   (Pond ALL = RDD 4 + UDHD 1 = 5). The old aggregate-level rule — "if any
-   row has T2, use the T2 sum for everything" — dropped exactly those rows.
-   T1 values >= 100000 are district-level Patna figures for the whole
-   component (Plantation's 892,600 sits on one row): they are NOT that
-   block's/department's own target; they are used only at component level
-   (see districtAgg) and shown on a block's data screen as a reference. */
+/* PRIMARY TARGET RULE — a SELECTION at the level of whatever is shown,
+   never a blend. For any scope (one row, a block, a department, a whole
+   component) the Patna total (sum of T1 over the rows in scope) and the
+   Operational total (sum of T2 over the rows in scope) are computed
+   SEPARATELY. If the Patna total is > 0, it ALONE is the primary target:
+   the Operational total is reference only — never added to, mixed into
+   or averaged with the primary — and remaining / % are computed against
+   Patna only. Only when there is no Patna target at all does the
+   Operational total become the primary target. If neither is set, there
+   is no target. (An earlier build summed per-row primaries into one
+   mixed Patna+Operational total — that was wrong and is removed.)
+   District carve-out: a T1 >= 100000 (Plantation's 892,600 sits on one
+   row) is a district-level Patna figure for the whole component. It
+   counts in the COMPONENT-level Patna total (aggRows called with
+   componentLevel=true, see districtAgg) but is never a single block's
+   or department's own target — at those levels it stays a reference
+   line ("Patna target (district)"). */
 function rowPrimary(r){
+  /* Single-row selection, used by the bell's per-block stuck check: for
+     one row the selection rule is simply that row's T1 if set, else its
+     T2 (a district-level T1 is not the block's own target — see above). */
   if(r.t1!==null && r.t1!==undefined && r.t1>0 && r.t1<100000) return {value:r.t1, kind:"T1"};
   if(r.t2!==null && r.t2!==undefined && r.t2>0) return {value:r.t2, kind:"T2"};
   return null;
 }
-function targetKindLabel(kinds){
-  if(kinds.T1 && kinds.T2) return "Patna + Operational targets";
-  if(kinds.T1) return "Patna target (T1)";
-  if(kinds.T2) return "Operational target (T2)";
-  return null;
-}
-function aggRows(rows){
+function aggRows(rows, componentLevel){
   var a = {cum:0, ws:0, aot:0, ip:0, t2:0, t1:0, hasT1:false, hasT2:false, t1District:0, notes:[], rows:rows,
-           primarySum:0, hasPrimary:false, kinds:{}};
+           componentLevel:!!componentLevel, primaryKind:null, patnaTotal:0};
   rows.forEach(function(r){
     a.cum+=r.cum; a.ws+=r.ws; a.aot+=r.aot; a.ip+=r.ip;
     if(r.t2!==null && r.t2>0){ a.t2+=r.t2; a.hasT2=true; }
@@ -884,15 +886,17 @@ function aggRows(rows){
       if(r.t1>=100000){ a.t1District+=r.t1; }
       else { a.t1+=r.t1; a.hasT1=true; }
     }
-    var p=rowPrimary(r);
-    if(p){ a.primarySum+=p.value; a.hasPrimary=true; a.kinds[p.kind]=true; }
     if(r.note && a.notes.indexOf(r.note)===-1) a.notes.push(r.note);
   });
   finishAgg(a); return a;
 }
 function finishAgg(a){
-  if(a.hasPrimary){ a.target=a.primarySum; a.targetKind=targetKindLabel(a.kinds); }
-  else { a.target=null; a.targetKind=null; }
+  /* Selection, never a blend: the Patna total alone if one exists; the
+     Operational total only when there is no Patna target at all. */
+  a.patnaTotal = a.t1 + (a.componentLevel ? a.t1District : 0);
+  if(a.patnaTotal>0){ a.target=a.patnaTotal; a.targetKind="Patna target (T1)"; a.primaryKind="T1"; }
+  else if(a.t2>0){ a.target=a.t2; a.targetKind="Operational target (T2)"; a.primaryKind="T2"; }
+  else { a.target=null; a.targetKind=null; a.primaryKind=null; }
   a.pct = (a.target!==null && a.target>0) ? a.aot/a.target : null;
   a.remaining = (a.target!==null) ? Math.max(0, a.target - a.aot) : null;
   if(a.target===null) a.status = a.aot>0 ? "Work delivered — no target set" : "No target set";
@@ -911,22 +915,12 @@ function placesFor(comp, dept){
   return out;
 }
 function districtAgg(comp){
-  var all = rowsFor(comp);
-  var a = aggRows(all);
-  /* Component level only: when the sheet carries a district-level Patna
-     figure (T1 >= 100000 on one row), the component's primary target is
-     that district figure plus any other rows' own Patna targets in the
-     component — not the sum of block primaries. Block and department
-     aggregates never use it as their own target. */
-  if(a.t1District>0){
-    a.target=a.t1District + a.t1;
-    a.targetKind="Patna target (T1)";
-    a.hasPrimary=true;
-    a.pct = a.target>0 ? a.aot/a.target : null;
-    a.remaining = Math.max(0, a.target - a.aot);
-    a.status = a.pct!==null && a.pct>=1 ? "Target achieved" : "In progress";
-  }
-  return a;
+  /* Component level: the district-level Patna figure (T1 >= 100000, e.g.
+     Plantation's 892,600) counts in the component's Patna total, so the
+     component primary is its full Patna total (892,600 + 4.18 =
+     892,604.18 for Plantation). Block and department aggregates call
+     aggRows without componentLevel and never use it as their own target. */
+  return aggRows(rowsFor(comp), true);
 }
 
 /* ---------- state & navigation ---------- */
@@ -1300,7 +1294,7 @@ function openPlaces(comp, dept){
   document.getElementById("places-sub").textContent =
     metaFor(comp).blurb+" — "+deptLabel(state.dept)+". The big number on each block is what was made this year (FY 2026–27).";
   var ds=document.getElementById("dist-strip");
-  var t1txt = a.hasT1 ? fmt(a.t1) : (a.t1District>0 ? fmt(a.t1District)+" (district)" : "No target set");
+  var t1txt = a.patnaTotal>0 ? fmt(a.patnaTotal) : (a.t1District>0 ? fmt(a.t1District)+" (district)" : "No target set");
   var t2txt = a.hasT2 ? fmt(a.t2) : "No target set";
   var pctTxt = a.pct!==null ? fmtPct(a.pct)+" of "+a.targetKind : "No target set";
   ds.innerHTML =
@@ -1373,8 +1367,8 @@ function openDetail(comp, dept, geo){
   requestAnimationFrame(function(){ setTimeout(function(){ bar.style.width = a.pct===null? "0%" : Math.min(100,a.pct*100)+"%"; }, reduced?0:60); });
   var tg=document.getElementById("d-targets");
   tg.innerHTML =
-    targetCell("Operational target (T2)", a.hasT2?a.t2:null, !!a.kinds.T2)+
-    targetCell("Patna target (T1)", a.hasT1?a.t1:null, !!a.kinds.T1)+
+    targetCell("Operational target (T2)", a.hasT2?a.t2:null, a.primaryKind==="T2")+
+    targetCell("Patna target (T1)", a.hasT1?a.t1:null, a.primaryKind==="T1")+
     '<div class="tcell"><b class="num">'+fmt(a.cum)+'</b><span>Total made till date</span></div>'+
     '<div class="tcell"><b class="num">'+(a.remaining===null?"—":fmt(a.remaining))+'</b><span>'+(a.target===null?"Remaining":"Remaining vs "+a.targetKind)+'</span></div>'+
     '<div class="tcell"><b class="num">'+fmt(a.ip)+'</b><span>In progress</span></div>'+
