@@ -555,6 +555,23 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
 .notif-comp-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:20px 0 2px;padding:10px 12px;background:#0b5d3b;color:#eafaf0;border-radius:11px;font-size:16.5px;font-weight:900;line-height:1.3}
 .notif-comp-head .nc-count{font-size:12.5px;font-weight:800;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .notif-dept-head{font-size:13px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#0b5d3b;margin:14px 0 0}
+/* feedback follow-ups (bell, above the no-movement groups) */
+.fu-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:6px 0 2px;padding:10px 12px;background:#8a5a00;color:#fff7e6;border-radius:11px;font-size:16.5px;font-weight:900;line-height:1.3}
+.fu-head .nc-count{font-size:12.5px;font-weight:800;background:rgba(255,255,255,.2);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.fu-card{background:#fdf6e3;border:1.5px solid #e3cd96;border-radius:13px;padding:13px 14px;margin-top:10px;color:#14231b}
+.fu-card .fu-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.fu-card .fu-title{font-size:16px;font-weight:800;line-height:1.4;color:#0e241a}
+.fu-chip{flex:none;font-size:12px;font-weight:900;padding:4px 9px;border-radius:999px;background:#f7e3ae;color:#6d4700;border:1px solid #e3cd96;white-space:nowrap}
+.fu-card .fu-who{font-size:14.5px;font-weight:700;color:#4a3d14;margin-top:4px}
+.fu-card .fu-reason{font-size:15px;line-height:1.55;color:#24382d;margin-top:5px}
+.fu-card .fu-meta{font-size:13.5px;font-weight:700;color:#6d5a1e;margin-top:7px}
+.fu-done{margin-top:10px;border:none;background:#0b5d3b;color:#fff;border-radius:10px;padding:9px 16px;font-weight:800;font-size:14.5px;min-height:44px}
+.fu-sched{font-size:13.5px;font-weight:700;color:#4a6353;margin-top:10px}
+/* feedback form: follow-up reminder controls */
+.fb-field label.fb-remind-toggle{display:flex;align-items:center;gap:10px;font-size:15.5px;font-weight:800;color:#0e241a;background:#f2f7f3;border:1.5px solid #cfe0d4;border-radius:11px;padding:11px 12px;min-height:48px;margin-bottom:0;cursor:pointer}
+.fb-remind-toggle input[type="checkbox"]{width:22px;height:22px;min-height:22px;flex:none;accent-color:#0b5d3b;margin:0}
+.fb-remind-datewrap{margin-top:10px}
+.fb-remind-note{font-size:13px;line-height:1.5;color:#4a6353;margin:7px 0 0}
 
 </style>
 </head>
@@ -764,9 +781,10 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
 <div class="panel-overlay" id="notif-overlay" hidden>
   <div class="panel-sheet" role="dialog" aria-modal="true" aria-label="Notifications">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
-      <div><h3>🔔 Notifications</h3><p class="panel-sub">Weekly no-movement check — places with a target still to reach that did not move since the last check, grouped by component, then by department. Tap any item to open its data.</p></div>
+      <div><h3>🔔 Notifications</h3><p class="panel-sub">Feedback follow-ups you asked to be reminded about appear at the top when their day comes — tap ✓ Done on one to clear it. Below them: the weekly no-movement check — places with a target still to reach that did not move since the last check, grouped by component, then by department. Tap any item to open its data. Only the latest check&rsquo;s list is shown — each new check replaces the previous one.</p></div>
       <button class="panel-close" type="button" id="notif-close" aria-label="Close notifications">✕</button>
     </div>
+    <div id="followup-list"></div>
     <div id="notif-list"></div>
     <div class="panel-actions">
       <button class="btn-primary" type="button" id="notif-check-now">🔍 Check now</button>
@@ -795,6 +813,15 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
       <div class="fb-field"><label for="fb-reason">Reason of call *</label><textarea id="fb-reason" required placeholder="Why did you call? e.g. Work stopped, material not supplied…"></textarea></div>
       <div class="fb-field"><label for="fb-verdict">Final Verdict</label><input id="fb-verdict" type="text" placeholder="What did they say? e.g. will do it" /></div>
       <div class="fb-field"><label for="fb-workstatus">Work Status</label><input id="fb-workstatus" type="text" placeholder="e.g. Done" /></div>
+      <div class="fb-field">
+        <label>Follow-up reminder</label>
+        <label class="fb-remind-toggle" for="fb-remind"><input type="checkbox" id="fb-remind" /> Remind me about this</label>
+        <div class="fb-remind-datewrap" id="fb-remind-date-wrap">
+          <label for="fb-remind-date">Remind on</label>
+          <input id="fb-remind-date" type="date" />
+        </div>
+        <p class="fb-remind-note">If this is on, the entry appears in the 🔔 bell on that day so you can call them again — and the date is noted in the sheet against this entry.</p>
+      </div>
       <div class="fb-status" id="fb-msg" hidden></div>
       <div class="panel-actions">
         <button class="btn-primary" type="submit" id="fb-submit">Submit feedback</button>
@@ -1987,11 +2014,26 @@ document.getElementById("retry-btn").addEventListener("click", function(){ loadL
 var FEEDBACK_ENDPOINT = "https://script.google.com/macros/s/AKfycbzPw5Q96UafRaSGOHcQ3vuNTayV4weIql5XpC647_AoKQygcgK9N_JS5qFrZ4Ow0GA/exec";
 var SNAP_KEY = "jjhm_snapshot_v1";
 var NOTIF_KEY = "jjhm_notifications_v1";
+var NOTIF_LATESTONLY_KEY = "jjhm_notif_latestonly_v1";
 var QUEUE_KEY = "jjhm_feedback_queue";
+var FOLLOWUP_KEY = "jjhm_followups_v1";
 var ULB_PLACES = ["Birpur (NP)","Nirmali (NP)","Pipra Nagar Panchayat","Simrahi  Nagar Panchayat","Supaul (Nagar Parishad)","Triveniganj Nagar Parishad"];
 
 function lsGet(k){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+/* One-time cleanup for the latest-batch-only changeover: wipe every stored
+   notification batch (e.g. the Dec 5 and Dec 7 batches piling up on the
+   phone) so the bell starts clean and the badge resets to 0. Runs exactly
+   once, guarded by the flag below. The baseline snapshot (SNAP_KEY) is
+   deliberately NOT touched — next Monday's check still compares against it. */
+function migrateNotifLatestOnly(){
+  try{
+    if(localStorage.getItem(NOTIF_LATESTONLY_KEY)) return;
+    localStorage.removeItem(NOTIF_KEY);
+    localStorage.setItem(NOTIF_LATESTONLY_KEY,"1");
+  }catch(e){}
+}
+migrateNotifLatestOnly();
 function snapKeyFor(r){ return r.comp+"|"+r.dept+"|"+r.geo; }
 function weekKeyOf(d){
   var x=new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -2009,9 +2051,31 @@ function saveBaseline(lastCheckWeek){
 function loadNotifs(){ var n=lsGet(NOTIF_KEY); return Array.isArray(n)?n:[]; }
 function saveNotifs(n){ lsSet(NOTIF_KEY, n); }
 function unreadCount(){ return loadNotifs().filter(function(n){ return !n.read; }).length; }
+/* ---------- feedback follow-ups (device-local reminders) ----------
+   Saved when a feedback entry is submitted with "Remind me about this"
+   on — even if the sheet send queues or fails, because the follow-up
+   lives on this device by design. A follow-up shows in the bell once
+   its remindDate is today or past, and stays until ✓ Done removes it. */
+function loadFollowups(){ var f=lsGet(FOLLOWUP_KEY); return Array.isArray(f)?f:[]; }
+function saveFollowups(f){ lsSet(FOLLOWUP_KEY, f); }
+function todayDateStr(){
+  var d=new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function dueFollowups(){
+  var t=todayDateStr();
+  return loadFollowups().filter(function(f){ return f && f.remindDate && f.remindDate<=t; });
+}
+var FU_MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function fmtRemindDate(s){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));
+  if(!m) return String(s||"");
+  return Number(m[3])+" "+FU_MONTHS[Number(m[2])-1]+" "+m[1];
+}
 function updateBellBadge(){
   var b=document.getElementById("bell-badge"); if(!b) return;
-  var c=unreadCount();
+  /* Badge = unread no-movement items + follow-ups whose day has come. */
+  var c=unreadCount()+dueFollowups().length;
   b.hidden = c===0; b.textContent = c>99?"99+":String(c);
 }
 function computeNoMovement(snap){
@@ -2077,16 +2141,66 @@ function runWeeklyCheck(force){
       body:"No change since "+snapDate+" — "+fmt(r.aot)+" made, "+fmt(s.remaining)+" left"
     };
   });
-  var all=fresh.concat(loadNotifs());
-  var cutoff=now.getTime()-28*86400000; /* keep the last 4 weeks */
-  all=all.filter(function(n){ return new Date(n.createdAt).getTime()>=cutoff; }).slice(0,120);
-  saveNotifs(all);
+  /* Latest batch ONLY: the new check's list replaces every previous batch,
+     so old Mondays never pile up under the new one. */
+  saveNotifs(fresh);
   saveBaseline(wk);
   updateBellBadge();
   return {created:fresh.length};
 }
 function escHtml(s){ return String(s===null||s===undefined?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+/* Feedback follow-ups section — rendered ABOVE the no-movement groups.
+   Only due ones (remindDate today or past) get cards; later ones just
+   get a small "scheduled" line. ✓ Done deletes the record for good. */
+function renderFollowups(){
+  var box=document.getElementById("followup-list");
+  if(!box) return;
+  var all=loadFollowups();
+  var due=dueFollowups();
+  var later=all.length-due.length;
+  box.innerHTML="";
+  if(!due.length){
+    if(later>0){
+      var s=document.createElement("div");
+      s.className="fu-sched";
+      s.textContent="📞 "+later+" feedback follow-up"+(later>1?"s":"")+" scheduled — each will appear here on its day.";
+      box.appendChild(s);
+    }
+    return;
+  }
+  var head=document.createElement("div");
+  head.className="fu-head";
+  head.innerHTML='<span>📞 Feedback follow-ups</span><span class="nc-count">'+due.length+' to call</span>';
+  box.appendChild(head);
+  due.forEach(function(f){
+    var card=document.createElement("div");
+    card.className="fu-card";
+    var who=[f.name, f.designation].filter(Boolean).join(" · ");
+    card.innerHTML='<div class="fu-top"><span class="fu-title">'+escHtml(f.block||"")+(f.component?(" · "+escHtml(f.component)):"")+'</span>'
+      +(f.workStatus?'<span class="fu-chip">'+escHtml(f.workStatus)+'</span>':"")
+      +'</div>'
+      +(who?'<div class="fu-who">'+escHtml(who)+'</div>':"")
+      +(f.reason?'<div class="fu-reason">'+escHtml(f.reason)+'</div>':"")
+      +'<div class="fu-meta">🔔 Reminder set for '+escHtml(fmtRemindDate(f.remindDate))+'</div>';
+    var done=document.createElement("button");
+    done.type="button"; done.className="fu-done"; done.textContent="✓ Done";
+    done.addEventListener("click", function(){
+      saveFollowups(loadFollowups().filter(function(x){ return x.id!==f.id; }));
+      renderNotifPanel(); updateBellBadge();
+      toast("Follow-up cleared ✓");
+    });
+    card.appendChild(done);
+    box.appendChild(card);
+  });
+  if(later>0){
+    var s2=document.createElement("div");
+    s2.className="fu-sched";
+    s2.textContent="📞 "+later+" more follow-up"+(later>1?"s":"")+" scheduled for later.";
+    box.appendChild(s2);
+  }
+}
 function renderNotifPanel(){
+  renderFollowups();
   var list=document.getElementById("notif-list");
   var items=loadNotifs();
   if(!items.length){
@@ -2095,7 +2209,7 @@ function renderNotifPanel(){
       var baseDate=new Date(curSnap.savedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
       list.innerHTML='<div class="notif-empty">Baseline saved '+escHtml(baseDate)+' — nothing to compare yet. First real check runs next Monday.</div>';
     } else {
-      list.innerHTML='<div class="notif-empty">No notifications yet. When the weekly check finds a block with a target still to reach and no movement, it will appear here in plain, readable text.</div>';
+      list.innerHTML='<div class="notif-empty">No notifications right now. The next weekly check runs on Monday — the blocks it finds with a target still to reach and no movement will appear here. Only the latest Monday&rsquo;s list is kept: each new check replaces the previous one, so old lists never pile up.</div>';
     }
   } else {
     /* Grouped FIRST by component (section header with the stuck count),
@@ -2139,7 +2253,7 @@ function renderNotifPanel(){
   }
   var snap=lsGet(SNAP_KEY);
   var meta=document.getElementById("notif-meta");
-  if(meta) meta.textContent = snap ? "Baseline saved "+new Date(snap.savedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+" · The check runs on Mondays, or whenever 7 days have passed — or tap Check now." : "";
+  if(meta) meta.textContent = snap ? "Baseline saved "+new Date(snap.savedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+" · The check runs on Mondays, or whenever 7 days have passed — or tap Check now. Only the latest check's list is kept." : "";
 }
 function openNotifPanel(){
   renderNotifPanel();
@@ -2212,6 +2326,30 @@ function todayInputValue(){
   var d=new Date();
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
+/* Follow-up reminder defaults: the coming Monday (next Monday when today
+   IS a Monday). The toggle preselects ON for any Work Status that is not
+   "Done" and OFF for "Done" — until she flips it herself, after which
+   her choice sticks for this entry. */
+var fbRemindManual=false;
+function nextMondayInputValue(){
+  var d=new Date();
+  var add=(8-d.getDay())%7; if(add===0) add=7;
+  d.setDate(d.getDate()+add);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function syncRemindDateWrap(){
+  document.getElementById("fb-remind-date-wrap").hidden = !document.getElementById("fb-remind").checked;
+}
+function applyRemindPreselect(){
+  var ws=document.getElementById("fb-workstatus").value.trim().toLowerCase();
+  document.getElementById("fb-remind").checked = ws!=="done";
+  syncRemindDateWrap();
+}
+function resetRemindControls(){
+  fbRemindManual=false;
+  document.getElementById("fb-remind-date").value=nextMondayInputValue();
+  applyRemindPreselect();
+}
 function openFeedback(){
   populateFeedbackForm();
   /* Every entry carries its call date — default today, changeable. */
@@ -2220,6 +2358,7 @@ function openFeedback(){
   if(state.dept) document.getElementById("fb-dept").value=state.dept;
   if(state.comp) document.getElementById("fb-comp").value=state.comp;
   document.getElementById("fb-comp-other-wrap").hidden = document.getElementById("fb-comp").value!=="Other";
+  resetRemindControls();
   document.getElementById("fb-overlay").hidden=false;
 }
 function closeFeedback(){ document.getElementById("fb-overlay").hidden=true; }
@@ -2236,6 +2375,12 @@ document.getElementById("fb-overlay").addEventListener("click", function(e){ if(
 document.getElementById("fb-comp").addEventListener("change", function(){
   document.getElementById("fb-comp-other-wrap").hidden = this.value!=="Other";
 });
+document.getElementById("fb-workstatus").addEventListener("input", function(){
+  if(!fbRemindManual) applyRemindPreselect();
+});
+document.getElementById("fb-remind").addEventListener("change", function(){
+  fbRemindManual=true; syncRemindDateWrap();
+});
 document.getElementById("fb-form").addEventListener("submit", function(ev){
   ev.preventDefault();
   var dateVal=document.getElementById("fb-date").value; /* yyyy-mm-dd from the date input */
@@ -2251,6 +2396,9 @@ document.getElementById("fb-form").addEventListener("submit", function(ev){
     if(!comp){ fbMsg("You chose “Other” — please write what the call was about.", true); return; }
   }
   if(!reason){ fbMsg("Please write the reason of the call — that field is required.", true); return; }
+  var remindOn=document.getElementById("fb-remind").checked;
+  var remindDateVal=document.getElementById("fb-remind-date").value;
+  if(remindOn && !remindDateVal){ fbMsg("You asked for a reminder — please pick the “Remind on” date.", true); return; }
   var entry={
     date:dateVal,
     block:block,
@@ -2263,8 +2411,25 @@ document.getElementById("fb-form").addEventListener("submit", function(ev){
     verdict:document.getElementById("fb-verdict").value.trim(),
     workStatus:document.getElementById("fb-workstatus").value.trim()
   };
+  /* Reminder ON adds exactly one extra field to the sheet payload —
+     remindDate (YYYY-MM-DD); OFF sends nothing extra. The 11 Feedback AC
+     columns are untouched either way. */
+  if(remindOn){
+    entry.remindDate=remindDateVal;
+    /* The follow-up itself is saved on this device right now — whether
+       the sheet send succeeds, queues or fails. */
+    var fus=loadFollowups();
+    fus.push({
+      id:"f"+Date.now(), entryDate:dateVal, block:block, component:comp, department:deptCode,
+      name:entry.name, designation:entry.designation, reason:reason, workStatus:entry.workStatus,
+      remindDate:remindDateVal, savedAt:new Date().toISOString()
+    });
+    saveFollowups(fus);
+    updateBellBadge();
+  }
   function clearFbTextFields(){
     ["fb-name","fb-designation","fb-forwarded","fb-reason","fb-verdict","fb-workstatus","fb-comp-other"].forEach(function(id){ document.getElementById(id).value=""; });
+    resetRemindControls();
   }
   if(!FEEDBACK_ENDPOINT){
     entry._qid="q"+Date.now();
@@ -2336,8 +2501,11 @@ function parseFeedbackCsv(text){
   /* Real Feedback AC layout: column A is EMPTY and the table runs B..L —
      B=S.no, C=Date, D=Block, E=Regarding component, F=Department, G=Name,
      H=Designation Talked To, I=Forwarded To, J=Reason of call,
-     K=Final Verdict, L=Work Status. Parse strictly by position (0-based
-     indexes 1..11 below), never by header text or column A. A row counts
+     K=Final Verdict, L=Work Status. Column M (index 12) carries the
+     optional call-back note the receiver writes when a follow-up
+     reminder was set — read and shown as stored. Parse strictly by
+     position (0-based indexes 1..11 below), never by header text or
+     column A. A row counts
      ONLY if B is a number AND C is a date — that also excludes the header
      row and the pre-numbered BLANK rows (S.no 118, 119, …) that follow the
      filled ones. */
@@ -2361,7 +2529,8 @@ function parseFeedbackCsv(text){
       forwardedTo:t(8),
       reason:t(9),
       verdict:t(10),
-      workStatus:t(11)
+      workStatus:t(11),
+      remind:t(12)
     });
   });
   return out;
@@ -2396,7 +2565,8 @@ document.getElementById("fb-log-link").addEventListener("click", function(){
       return '<div class="log-card"><div class="lt">'+escHtml((r.sno?("#"+r.sno+" · "):"")+r.block+(r.comp?(" — "+r.comp):""))+'</div>'
         +(r.reason?'<div class="lb">'+escHtml(r.reason)+'</div>':'')
         +'<div class="lm">'+escHtml([r.date, r.dept].filter(Boolean).join(" · "))+'</div>'
-        +(extra.length?'<div class="ln">'+extra.join("<br>")+'</div>':'')+'</div>';
+        +(extra.length?'<div class="ln">'+extra.join("<br>")+'</div>':'')
+        +(r.remind?'<div class="ln">📞 '+escHtml(r.remind)+'</div>':'')+'</div>';
     }).join("");
   }).catch(function(){
     box.innerHTML='<div class="notif-empty">Could not read the Feedback AC tab right now — check your connection and try again. (Reading needs the sheet to stay shared as “Anyone with the link can view”.)</div>';
