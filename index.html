@@ -1137,7 +1137,13 @@ function renderHome(){
    March — with the district's current position marked. The incline is the
    ideal pace line only (no monthly history is invented); the "we are here"
    dot is one marker computed from the live district totals: total made this
-   FY ÷ total target, using the same target rule as the rest of the app. */
+   FY ÷ total target, using the same target rule as the rest of the app —
+   EXCEPT that a component whose primary target is a district-level Patna
+   figure (T1 >= 100000, currently only Plantation's 8,92,600 tree count)
+   is left out of the pace totals on BOTH sides: on its own it outweighs
+   every other target combined and would pin the dot at ~0% no matter how
+   the rest of the district does. That component's own graph bar and every
+   other figure in the app are unaffected. */
 function renderHomeGraph(){
   var graphEl=document.getElementById("home-comp-graph");
   var paceEl=document.getElementById("home-pace");
@@ -1146,10 +1152,15 @@ function renderHomeGraph(){
   var present={}; ROWS.forEach(function(r){ present[r.comp]=1; });
   var comps=COMP_ORDER.filter(function(c){ return present[c]; });
   Object.keys(present).forEach(function(c){ if(comps.indexOf(c)===-1) comps.push(c); });
-  var totAot=0, totTgt=0;
+  var totAot=0, totTgt=0, paceExcl=[];
   graphEl.innerHTML=comps.map(function(comp){
     var a=districtAgg(comp);
-    totAot+=a.aot; if(a.target!==null&&a.target>0) totTgt+=a.target;
+    /* Pace totals only: a district-level Patna figure (T1 >= 100000, held
+       in a.t1District) excludes its whole component — achievement and
+       target alike — from the "we are here" percentage. The component's
+       own bar below still renders from `a` exactly as before. */
+    if(a.t1District>0){ paceExcl.push({name:metaFor(comp).short, fig:a.t1District}); }
+    else { totAot+=a.aot; if(a.target!==null&&a.target>0) totTgt+=a.target; }
     var w=a.pct!==null?Math.min(100,a.pct*100):0;
     var gv=a.pct!==null ? fmtPct(a.pct)+' · '+fmt(a.aot)+' of '+fmt(a.target) : fmt(a.aot)+' made · no target set';
     return '<div class="grow"><span class="gl">'+compEmoji(comp)+' '+metaFor(comp).short+'</span>'+
@@ -1190,7 +1201,10 @@ function renderHomeGraph(){
   var cap = overall!==null ?
     'The straight line is the <b>ideal steady climb</b> — 0% in April to 100% by March. The dot is <b>Supaul today ('+todayStr+')</b>: '+fmt(totAot)+' made of '+fmt(totTgt)+' total target = <b>'+fmtPct(overall)+'</b>. A perfectly steady pace would be at '+fmtPct(pace)+' by now.' :
     'The straight line is the <b>ideal steady climb</b> — 0% in April to 100% by March. No district target total is set in the sheet yet, so there is no current-position dot.';
-  paceEl.innerHTML=legend+s+'<p class="cap">'+cap+'</p>';
+  var noteHtml = paceExcl.map(function(x){
+    return '<p class="cap" style="font-size:12px">Pace excludes '+x.name+'’s district tree target ('+fmt(x.fig)+') — on its own it outweighs every other target combined.</p>';
+  }).join("");
+  paceEl.innerHTML=legend+s+'<p class="cap">'+cap+'</p>'+noteHtml;
 }
 document.getElementById("comp-search").addEventListener("input", function(e){
   var q=e.target.value.trim().toLowerCase(), any=false;
