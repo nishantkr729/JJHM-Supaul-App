@@ -535,6 +535,10 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
 .fb-status{margin-top:13px;font-size:15px;line-height:1.55;font-weight:700;color:#0b5d3b;background:#e7f3ea;border:1.5px solid #b9cec0;border-radius:11px;padding:11px 12px}
 .fb-status.err{color:#8f241b;background:#fdecea;border-color:#e5b3ad}
 .linklike{border:none;background:none;color:#0b5d3b;font-weight:800;font-size:15px;text-decoration:underline;text-underline-offset:3px;padding:10px 4px;min-height:44px}
+/* notification grouping: component section header + department sub-header */
+.notif-comp-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:20px 0 2px;padding:10px 12px;background:#0b5d3b;color:#eafaf0;border-radius:11px;font-size:16.5px;font-weight:900;line-height:1.3}
+.notif-comp-head .nc-count{font-size:12.5px;font-weight:800;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.notif-dept-head{font-size:13px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#0b5d3b;margin:14px 0 0}
 
 </style>
 </head>
@@ -611,7 +615,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
   <div class="graph" id="home-comp-graph"></div>
   <div class="pace-card" id="home-pace"></div>
 
-  <footer>Source: live Google Sheet — JJHM_26-27 Master_Data, District Supaul, FY 2026–27 (built-in saved copy of 228 rows is used only if the sheet can't be reached). “Made this FY” = Achievement (AOT) in 2026–27. Targets: T1 = Patna target, T2 = Operational target. Where the sheet sets no target, the app says “No target set”. <a href="https://docs.google.com/spreadsheets/d/1EPtBeTEZSgZamkM3NJTrK0jY_r9B16IjGGNEcJYY5l0/edit?usp=sharing" target="_blank" rel="noopener">Open the Google Sheet</a> to edit the data — the app picks up changes on next load or Refresh.</footer>
+  <footer>Source: live Google Sheet — JJHM_26-27 Master_Data, District Supaul, FY 2026–27 (built-in saved copy of 228 rows is used only if the sheet can't be reached). “Made this FY” = Achievement (AOT) in 2026–27. Targets: T1 = Patna target, T2 = Operational target. The primary target is the Patna target (T1) wherever one is set; only where there is no Patna target does the Operational target (T2) become primary. Where the sheet sets neither, the app says “No target set”. <a href="https://docs.google.com/spreadsheets/d/1EPtBeTEZSgZamkM3NJTrK0jY_r9B16IjGGNEcJYY5l0/edit?usp=sharing" target="_blank" rel="noopener">Open the Google Sheet</a> to edit the data — the app picks up changes on next load or Refresh.</footer>
 </main>
 
 <!-- ============ VIEW: DEPARTMENTS (Step 2) ============ -->
@@ -624,8 +628,10 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     <h2 id="depts-title">Choose a department</h2>
     <p id="depts-sub"></p>
   </div>
-  <div class="sec-head"><h2>Step 2 — Choose a department</h2><span class="hint">All 12 departments are listed — even those with no data for this component</span></div>
+  <div class="sec-head"><h2>Step 2 — Choose a department</h2><span class="hint">All 11 departments are listed — even those with no data for this component</span></div>
   <div class="dept-grid" id="dept-pick-list"></div>
+  <div class="sec-head"><h2>Progress toward target</h2><span class="hint" id="dept-graph-hint"></span></div>
+  <div class="graph" id="dept-graph"></div>
 </main>
 
 <!-- ============ VIEW: NO DATA ============ -->
@@ -747,7 +753,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
 <div class="panel-overlay" id="notif-overlay" hidden>
   <div class="panel-sheet" role="dialog" aria-modal="true" aria-label="Notifications">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
-      <div><h3>🔔 Notifications</h3><p class="panel-sub">Weekly no-movement check — places with a target still to reach that did not move since the last check. Tap any item to open its data.</p></div>
+      <div><h3>🔔 Notifications</h3><p class="panel-sub">Weekly no-movement check — places with a target still to reach that did not move since the last check, grouped by component, then by department. Tap any item to open its data.</p></div>
       <button class="panel-close" type="button" id="notif-close" aria-label="Close notifications">✕</button>
     </div>
     <div id="notif-list"></div>
@@ -799,7 +805,12 @@ var RAW = [{"c":"Pond","d":"RDD","gt":"Block","g":"Basantpur","cum":6,"ws":0,"t1
 "use strict";
 /* ---------- data ---------- */
 var ROWS = buildRows(RAW);
-function buildRows(src){ return src.map(function(r){
+/* The "UNKNOWN (confirm)" department is removed from the app completely —
+   rows carrying it are dropped at load (embedded copy AND live fetch), so
+   it never appears in any tile, aggregate, graph, share card, notification
+   or form. The Google Sheet itself is not changed. */
+function isUnknownDept(d){ return /^unknown/i.test(String(d||"").trim()); }
+function buildRows(src){ return src.filter(function(r){ return !isUnknownDept(r.d); }).map(function(r){
   return {
     comp:r.c, dept:r.d, gt:r.gt, geo:r.g,
     cum:num(r.cum), ws:num(r.ws), t1:(r.t1===null||r.t1===undefined)?null:num(r.t1),
@@ -825,8 +836,8 @@ var COMP_META = {
 var COMP_EMOJI = {"Pond":"🐟","Well":"⛲","Soakpit":"🚰","Soakpit near Well":"💦","Private Pond (P.Pond)":"🪷","Rain Water Harvesting (RWH)":"🌧️","Plantation":"🌱","Farming & Drip":"🌾","Solar Energy":"☀️"};
 function compEmoji(comp){ return COMP_EMOJI[comp]||"🌿"; }
 var BLOCK_GRID = ["Chhatapur","Pratapganj","Raghopur","Tribeniganj","Kishanpur","Supaul","Pipra","Saraigarh Bhaptiyahi","Basantpur","Marauna","Nirmali"];
-var DEPT_FULL = {RDD:"Rural Development",UDHD:"Urban Development & Housing",MWRD:"Minor Water Resources",PRD:"Panchayati Raj",AHFRD:"Animal & Fisheries Resources",BCD:"Building Construction",ED:"Education",HD:"Health",EFCCD:"Environment, Forest & Climate Change",AD:"Agriculture","EnD":"Energy","UNKNOWN (confirm)":"Department to confirm"};
-var ALL_DEPTS = ["AD","AHFRD","BCD","ED","EFCCD","EnD","HD","MWRD","PRD","RDD","UDHD","UNKNOWN (confirm)"];
+var DEPT_FULL = {RDD:"Rural Development",UDHD:"Urban Development & Housing",MWRD:"Minor Water Resources",PRD:"Panchayati Raj",AHFRD:"Animal & Fisheries Resources",BCD:"Building Construction",ED:"Education",HD:"Health",EFCCD:"Environment, Forest & Climate Change",AD:"Agriculture","EnD":"Energy"};
+var ALL_DEPTS = ["AD","AHFRD","BCD","ED","EFCCD","EnD","HD","MWRD","PRD","RDD","UDHD"];
 /* Components added later in the sheet may not have curated meta — fall back gracefully. */
 function metaFor(comp){
   if(COMP_META[comp]) return COMP_META[comp];
@@ -840,11 +851,32 @@ function fmt(n){
 }
 function fmtPct(p){ return (Math.round(p*1000)/10).toLocaleString("en-IN")+"%"; }
 
-/* Aggregate rows for one component+place. T1 values >= 100000 in the sheet are
-   district-level footnote figures (Plantation), not block targets — excluded
-   from block sums and flagged. */
+/* PRIMARY TARGET RULE — chosen PER ROW, never at the aggregate level:
+   a row's primary target is its Patna target (T1) when T1 is set (>0 and
+   below the district-level carve-out), otherwise its Operational target
+   (T2) when set, otherwise no target. Every aggregate's target is the SUM
+   of its rows' primary targets, so a department whose target exists only
+   in T1 (e.g. Pond → UDHD, T1=1) is counted in the combined total too
+   (Pond ALL = RDD 4 + UDHD 1 = 5). The old aggregate-level rule — "if any
+   row has T2, use the T2 sum for everything" — dropped exactly those rows.
+   T1 values >= 100000 are district-level Patna figures for the whole
+   component (Plantation's 892,600 sits on one row): they are NOT that
+   block's/department's own target; they are used only at component level
+   (see districtAgg) and shown on a block's data screen as a reference. */
+function rowPrimary(r){
+  if(r.t1!==null && r.t1!==undefined && r.t1>0 && r.t1<100000) return {value:r.t1, kind:"T1"};
+  if(r.t2!==null && r.t2!==undefined && r.t2>0) return {value:r.t2, kind:"T2"};
+  return null;
+}
+function targetKindLabel(kinds){
+  if(kinds.T1 && kinds.T2) return "Patna + Operational targets";
+  if(kinds.T1) return "Patna target (T1)";
+  if(kinds.T2) return "Operational target (T2)";
+  return null;
+}
 function aggRows(rows){
-  var a = {cum:0, ws:0, aot:0, ip:0, t2:0, t1:0, hasT1:false, hasT2:false, t1District:0, notes:[], rows:rows};
+  var a = {cum:0, ws:0, aot:0, ip:0, t2:0, t1:0, hasT1:false, hasT2:false, t1District:0, notes:[], rows:rows,
+           primarySum:0, hasPrimary:false, kinds:{}};
   rows.forEach(function(r){
     a.cum+=r.cum; a.ws+=r.ws; a.aot+=r.aot; a.ip+=r.ip;
     if(r.t2!==null && r.t2>0){ a.t2+=r.t2; a.hasT2=true; }
@@ -852,13 +884,14 @@ function aggRows(rows){
       if(r.t1>=100000){ a.t1District+=r.t1; }
       else { a.t1+=r.t1; a.hasT1=true; }
     }
+    var p=rowPrimary(r);
+    if(p){ a.primarySum+=p.value; a.hasPrimary=true; a.kinds[p.kind]=true; }
     if(r.note && a.notes.indexOf(r.note)===-1) a.notes.push(r.note);
   });
   finishAgg(a); return a;
 }
 function finishAgg(a){
-  if(a.hasT2){ a.target=a.t2; a.targetKind="Operational target (T2)"; }
-  else if(a.hasT1){ a.target=a.t1; a.targetKind="Patna target (T1)"; }
+  if(a.hasPrimary){ a.target=a.primarySum; a.targetKind=targetKindLabel(a.kinds); }
   else { a.target=null; a.targetKind=null; }
   a.pct = (a.target!==null && a.target>0) ? a.aot/a.target : null;
   a.remaining = (a.target!==null) ? Math.max(0, a.target - a.aot) : null;
@@ -880,7 +913,19 @@ function placesFor(comp, dept){
 function districtAgg(comp){
   var all = rowsFor(comp);
   var a = aggRows(all);
-  if(comp==="Soakpit"){ a.t1=200; a.hasT1=true; finishAgg(a); a.target=275; a.targetKind="Operational target (T2)"; a.pct=a.aot/275; a.remaining=Math.max(0,275-a.aot); }
+  /* Component level only: when the sheet carries a district-level Patna
+     figure (T1 >= 100000 on one row), the component's primary target is
+     that district figure plus any other rows' own Patna targets in the
+     component — not the sum of block primaries. Block and department
+     aggregates never use it as their own target. */
+  if(a.t1District>0){
+    a.target=a.t1District + a.t1;
+    a.targetKind="Patna target (T1)";
+    a.hasPrimary=true;
+    a.pct = a.target>0 ? a.aot/a.target : null;
+    a.remaining = Math.max(0, a.target - a.aot);
+    a.status = a.pct!==null && a.pct>=1 ? "Target achieved" : "In progress";
+  }
   return a;
 }
 
@@ -1133,9 +1178,9 @@ function openDepts(comp){
   document.getElementById("depts-title").textContent=compEmoji(comp)+" "+comp+" — Choose a department";
   var compRows=rowsFor(comp);
   document.getElementById("depts-sub").textContent =
-    "All 12 departments in Master_Data are listed below for "+comp+". Departments with data show how many places they cover; departments with no "+comp+" data are still listed and marked clearly. Or open the combined view for all departments together.";
+    "All 11 departments in Master_Data are listed below for "+comp+". Departments with data show how many places they cover; departments with no "+comp+" data are still listed and marked clearly. Or open the combined view for all departments together.";
   var list=document.getElementById("dept-pick-list"); list.innerHTML="";
-  var aAll=aggRows(compRows);
+  var aAll=districtAgg(comp);
   var comb=document.createElement("button");
   comb.type="button"; comb.className="dept-tile wide";
   comb.innerHTML='<span class="dc">ALL <small>All departments (combined)</small></span>'+
@@ -1181,8 +1226,52 @@ function openDepts(comp){
     }
     list.appendChild(btn);
   });
+  renderDeptGraph(comp, infos);
   show("depts");
   commitNav({view:"depts", comp:comp, geo:null, dept:null});
+}
+/* Department-step graph — the same progress graph the block step (Step 3)
+   shows below its tiles, but one bar per department that has data for this
+   component: bar length = % of the department's primary target, with the
+   same amber steady-pace tick and made/target figures. Departments with
+   no target show their made count, exactly as no-target places do in the
+   block graph. */
+function renderDeptGraph(comp, infos){
+  var wrap=document.getElementById("dept-graph"); if(!wrap) return;
+  var hint=document.getElementById("dept-graph-hint");
+  var pace=fyElapsed();
+  var items=(infos||[]).filter(function(x){ return x.has; }).map(function(x){
+    return {label:x.dept, a:x.a};
+  });
+  items.sort(graphItemSort);
+  if(hint) hint.textContent = items.some(function(x){ return x.a.pct!==null; }) ?
+    "Amber line = steady pace — "+fmtPct(pace)+" of the FY has passed" : "";
+  if(!items.length){
+    wrap.innerHTML='<div class="empty-msg" style="margin-top:0">No department has data for this component yet.</div>';
+    return;
+  }
+  wrap.innerHTML=items.map(function(x){ return graphBarHtml(x.label, x.a, pace); }).join("");
+}
+/* Shared ordering + bar markup for the department graph and the block
+   graph, so the two graphs stay identical in styling and behaviour:
+   targeted entries first (best % first), then no-target entries (most
+   made first), which show their made count instead of a %. */
+function graphItemSort(x,y){
+  if(x.a.pct!==null && y.a.pct!==null) return y.a.pct-x.a.pct;
+  if(x.a.pct!==null) return -1;
+  if(y.a.pct!==null) return 1;
+  return y.a.aot-x.a.aot;
+}
+function graphBarHtml(label, a, pace){
+  if(a.pct!==null){
+    var w=Math.min(100, a.pct*100);
+    return '<div class="grow"><span class="gl">'+label+'</span>'+
+      '<span class="gtrack"><i style="width:'+w+'%"></i><span class="pace" style="left:'+(pace*100)+'%"></span></span>'+
+      '<span class="gv num">'+fmtPct(a.pct)+' · '+fmt(a.aot)+' of '+fmt(a.target)+'</span></div>';
+  }
+  return '<div class="grow"><span class="gl">'+label+'</span>'+
+    '<span class="gtrack"></span>'+
+    '<span class="gv num">'+fmt(a.aot)+' made · no target set</span></div>';
 }
 function openNoData(comp, dept){
   state.comp=comp; state.dept=dept; state.geo=null;
@@ -1206,15 +1295,14 @@ function openPlaces(comp, dept){
   document.getElementById("places-title").textContent=comp+" — "+(state.dept?state.dept:"All departments");
   var scopedRows=rowsForDept(comp, state.dept);
   var a=aggRows(scopedRows);
-  /* For Soakpit combined/RDD district totals keep the special district target handling only when dept is RDD or combined */
+  /* Combined view uses the component-level aggregate (district Patna rule included) */
   if(!state.dept) a=districtAgg(comp);
-  else if(comp==="Soakpit" && state.dept==="RDD"){ /* block-level agg is used per place; district strip uses scoped agg */ }
   document.getElementById("places-sub").textContent =
     metaFor(comp).blurb+" — "+deptLabel(state.dept)+". The big number on each block is what was made this year (FY 2026–27).";
   var ds=document.getElementById("dist-strip");
-  var t1txt = a.hasT1 ? fmt(a.t1) : "No target set";
+  var t1txt = a.hasT1 ? fmt(a.t1) : (a.t1District>0 ? fmt(a.t1District)+" (district)" : "No target set");
   var t2txt = a.hasT2 ? fmt(a.t2) : "No target set";
-  var pctTxt = a.pct!==null ? fmtPct(a.pct)+" of "+(a.hasT2?"operational":"Patna")+" target" : "No district target set";
+  var pctTxt = a.pct!==null ? fmtPct(a.pct)+" of "+a.targetKind : "No target set";
   ds.innerHTML =
     '<div class="cell"><b class="num">'+fmt(a.aot)+'</b><span>'+(state.dept?state.dept+" — made this FY":"District — made this FY")+'</span></div>'+
     '<div class="cell"><b class="num">'+fmt(a.cum)+'</b><span>'+(state.dept?state.dept+" — till date":"District — till date")+'</span></div>'+
@@ -1244,22 +1332,17 @@ function renderGraph(comp, dept){
   var hint=document.getElementById("graph-hint");
   var pace=fyElapsed();
   var items=placesFor(comp, dept).map(function(p){
-    return {geo:p.geo, a:aggRows(rowsForDept(comp, dept, p.geo))};
-  }).filter(function(x){ return x.a.pct!==null; });
-  items.sort(function(x,y){ return y.a.pct-x.a.pct; });
-  if(hint) hint.textContent = items.length ?
+    return {label:p.geo, a:aggRows(rowsForDept(comp, dept, p.geo))};
+  });
+  items.sort(graphItemSort);
+  if(hint) hint.textContent = items.some(function(x){ return x.a.pct!==null; }) ?
     "Amber line = steady pace — "+fmtPct(pace)+" of the FY has passed" :
     "";
   if(!items.length){
-    wrap.innerHTML='<div class="empty-msg" style="margin-top:0">No targets are set for this component + department, so there is no progress-to-target graph — the tiles above show what has been made till date.</div>';
+    wrap.innerHTML='<div class="empty-msg" style="margin-top:0">No places are listed for this component + department yet.</div>';
     return;
   }
-  wrap.innerHTML=items.map(function(x){
-    var w=Math.min(100, x.a.pct*100);
-    return '<div class="grow"><span class="gl">'+x.geo+'</span>'+
-      '<span class="gtrack"><i style="width:'+w+'%"></i><span class="pace" style="left:'+(pace*100)+'%"></span></span>'+
-      '<span class="gv num">'+fmtPct(x.a.pct)+' · '+fmt(x.a.aot)+' of '+fmt(x.a.target)+'</span></div>';
-  }).join("");
+  wrap.innerHTML=items.map(function(x){ return graphBarHtml(x.label, x.a, pace); }).join("");
 }
 var backToDeptsBtn=document.getElementById("back-to-depts"); if(backToDeptsBtn) backToDeptsBtn.addEventListener("click", function(){ navBack(); });
 
@@ -1290,18 +1373,17 @@ function openDetail(comp, dept, geo){
   requestAnimationFrame(function(){ setTimeout(function(){ bar.style.width = a.pct===null? "0%" : Math.min(100,a.pct*100)+"%"; }, reduced?0:60); });
   var tg=document.getElementById("d-targets");
   tg.innerHTML =
-    targetCell("Operational target (T2)", a.hasT2?a.t2:null, a.hasT2)+
-    targetCell("Patna target (T1)", a.hasT1?a.t1:null, !a.hasT2&&a.hasT1)+
+    targetCell("Operational target (T2)", a.hasT2?a.t2:null, !!a.kinds.T2)+
+    targetCell("Patna target (T1)", a.hasT1?a.t1:null, !!a.kinds.T1)+
     '<div class="tcell"><b class="num">'+fmt(a.cum)+'</b><span>Total made till date</span></div>'+
-    '<div class="tcell"><b class="num">'+(a.remaining===null?"—":fmt(a.remaining))+'</b><span>'+(a.target===null?"Remaining":"Remaining vs "+(a.hasT2?"operational target":"Patna target"))+'</span></div>'+
+    '<div class="tcell"><b class="num">'+(a.remaining===null?"—":fmt(a.remaining))+'</b><span>'+(a.target===null?"Remaining":"Remaining vs "+a.targetKind)+'</span></div>'+
     '<div class="tcell"><b class="num">'+fmt(a.ip)+'</b><span>In progress</span></div>'+
     '<div class="tcell"><b class="num">'+fmt(a.ws)+'</b><span>Work started (AOT)</span></div>'+
     '<div class="tcell"><b class="num">'+(a.pct===null?"—":fmtPct(a.pct))+'</b><span>% achieved</span></div>'+
     '<div class="tcell"><b class="num">'+rows.length+'</b><span>Department row'+(rows.length>1?"s":"")+'</span></div>';
   var note=document.getElementById("d-note");
   var notes=a.notes.slice();
-  if(a.t1District>0) notes.unshift("One Patna figure in the source ("+fmt(a.t1District)+") is a district-level total, not this block's target — it is not counted in the block target above.");
-  if(comp==="Soakpit" && geo==="Basantpur") notes.unshift("The Patna target of 200 in this row is the district total for Soakpit (operational district target 275), not Basantpur's own block target — Basantpur's operational target is 25.");
+  if(a.t1District>0) notes.unshift("Patna target (district): "+fmt(a.t1District)+" — the district total for this component, shown as a reference only; it is not this block's own target and is not counted in the target above.");
   if(notes.length){ note.hidden=false; note.textContent="Sheet note: "+notes.join(" "); }
   else note.hidden=true;
 
@@ -1411,6 +1493,7 @@ function openShot(){
     '<div class="shot-row"><span class="rl">Total made till date</span><span class="rv num">'+fmt(a.cum)+'</span></div>';
   if(a.hasT2) rowsHtml+='<div class="shot-row"><span class="rl">Operational target (T2)</span><span class="rv num">'+fmt(a.t2)+'</span></div>';
   if(a.hasT1) rowsHtml+='<div class="shot-row"><span class="rl">Patna target (T1)</span><span class="rv num">'+fmt(a.t1)+'</span></div>';
+  if(a.t1District>0) rowsHtml+='<div class="shot-row"><span class="rl">Patna target (district)</span><span class="rv num">'+fmt(a.t1District)+'</span></div>';
   if(!a.hasT1 && !a.hasT2) rowsHtml+='<div class="shot-row"><span class="rl">Target</span><span class="rv" style="font-size:17px">No target set</span></div>';
   if(a.remaining!==null) rowsHtml+='<div class="shot-row"><span class="rl">Remaining</span><span class="rv num blue">'+fmt(a.remaining)+'</span></div>';
   if(a.ip>0) rowsHtml+='<div class="shot-row"><span class="rl">In progress</span><span class="rv num">'+fmt(a.ip)+'</span></div>';
@@ -1638,6 +1721,7 @@ function liveRow(get){
   var comp=String(get("Component_Name")||"").trim();
   var geo=String(get("Geography")||"").trim();
   if(!comp||!geo) return null;
+  if(isUnknownDept(get("Department"))) return null; /* UNKNOWN department is removed from the app completely */
   var t1=sheetNum(get("Target_Patna_T1")), t2=sheetNum(get("Target_Operational_T2"));
   var note=get("Data_Note");
   return {
@@ -1865,13 +1949,14 @@ function updateBellBadge(){
 function computeNoMovement(snap){
   var out=[];
   ROWS.forEach(function(r){
-    if(r.t2===null||r.t2===undefined||!(r.t2>0)) return; /* operational target must be set */
-    var remaining=r.t2-r.aot;
+    var p=rowPrimary(r); /* eligibility uses the PRIMARY target (Patna first, else Operational) */
+    if(!p) return;
+    var remaining=p.value-r.aot;
     if(remaining<=0) return;
     var prev=snap.values[snapKeyFor(r)];
     if(prev===undefined||prev===null) return;
     if(Number(prev)!==Number(r.aot)) return; /* moved — not a no-movement row */
-    out.push(r);
+    out.push({row:r, primary:p, remaining:remaining});
   });
   return out;
 }
@@ -1915,13 +2000,13 @@ function runWeeklyCheck(force){
   if(!force && !due) return {created:0, skipped:true};
   var stuck=computeNoMovement(snap);
   var snapDate=new Date(snap.savedAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
-  var fresh=stuck.map(function(r,i){
-    var remaining=r.t2-r.aot;
+  var fresh=stuck.map(function(s,i){
+    var r=s.row;
     return {
       id:"n"+now.getTime()+"-"+i, read:false, createdAt:now.toISOString(), since:snap.savedAt,
       comp:r.comp, dept:r.dept, geo:r.geo,
-      title:"No movement — "+metaFor(r.comp).short+" · "+r.geo+" ("+r.dept+")",
-      body:"No change since "+snapDate+" — "+fmt(r.aot)+" made, "+fmt(remaining)+" left"
+      title:r.geo,
+      body:"No change since "+snapDate+" — "+fmt(r.aot)+" made, "+fmt(s.remaining)+" left"
     };
   });
   var all=fresh.concat(loadNotifs());
@@ -1945,16 +2030,43 @@ function renderNotifPanel(){
       list.innerHTML='<div class="notif-empty">No notifications yet. When the weekly check finds a block with a target still to reach and no movement, it will appear here in plain, readable text.</div>';
     }
   } else {
+    /* Grouped FIRST by component (section header with the stuck count),
+       then by department (short code sub-header), with that department's
+       stuck blocks as tappable cards under it — instead of one flat list. */
+    items=items.filter(function(n){ return !isUnknownDept(n.dept); });
     list.innerHTML="";
+    var compGroups={}, compSeen=[];
     items.forEach(function(n){
-      var b=document.createElement("button");
-      b.type="button"; b.className="notif-card";
-      b.innerHTML='<span class="nt">'+escHtml(n.title)+'</span><span class="nb" style="display:block">'+escHtml(n.body)+'</span>';
-      b.addEventListener("click", function(){
-        document.getElementById("notif-overlay").hidden=true;
-        openDetail(n.comp, n.dept, n.geo);
+      if(!compGroups[n.comp]){ compGroups[n.comp]={}; compSeen.push(n.comp); }
+      if(!compGroups[n.comp][n.dept]) compGroups[n.comp][n.dept]=[];
+      compGroups[n.comp][n.dept].push(n);
+    });
+    var compOrder=COMP_ORDER.filter(function(c){ return compGroups[c]; });
+    compSeen.forEach(function(c){ if(compOrder.indexOf(c)===-1) compOrder.push(c); });
+    compOrder.forEach(function(comp){
+      var deptMap=compGroups[comp];
+      var compCount=0;
+      Object.keys(deptMap).forEach(function(d){ compCount+=deptMap[d].length; });
+      var head=document.createElement("div");
+      head.className="notif-comp-head";
+      head.innerHTML='<span>'+escHtml(compEmoji(comp)+" "+comp)+'</span><span class="nc-count">'+compCount+' stuck</span>';
+      list.appendChild(head);
+      Object.keys(deptMap).sort().forEach(function(dept){
+        var sub=document.createElement("div");
+        sub.className="notif-dept-head";
+        sub.textContent=dept;
+        list.appendChild(sub);
+        deptMap[dept].forEach(function(n){
+          var b=document.createElement("button");
+          b.type="button"; b.className="notif-card";
+          b.innerHTML='<span class="nt">'+escHtml(n.geo||n.title)+'</span><span class="nb" style="display:block">'+escHtml(n.body)+'</span>';
+          b.addEventListener("click", function(){
+            document.getElementById("notif-overlay").hidden=true;
+            openDetail(n.comp, n.dept, n.geo);
+          });
+          list.appendChild(b);
+        });
       });
-      list.appendChild(b);
     });
   }
   var snap=lsGet(SNAP_KEY);
@@ -1983,7 +2095,6 @@ document.getElementById("notif-check-now").addEventListener("click", function(){
 /* ---------- feedback: phone -> Feedback AC tab (via endpoint only) ---------- */
 function deptFullForSheet(code){
   if(!code) return "";
-  if(code==="UNKNOWN (confirm)") return code;
   var base=DEPT_FULL[code]||code;
   if(/Department/i.test(base)) return base+" ("+code+")";
   return base+" Department ("+code+")";
