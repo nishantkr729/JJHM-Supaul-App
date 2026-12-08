@@ -135,15 +135,31 @@ h1,h2,h3{margin:0; line-height:1.12}
   .wrap{padding:0 12px 48px}
 }
 .hero-stats{
-  display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:16px; max-width:640px;
+  display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:16px; max-width:1020px;
 }
-@media(min-width:640px){.hero-stats{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:640px){.hero-stats{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:960px){.hero-stats{grid-template-columns:repeat(5,1fr)}}
 .hstat{
   background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.16);
   border-radius:14px; padding:12px 14px;
 }
 .hstat .v{font-size:26px; font-weight:900; letter-spacing:-.01em}
 .hstat .l{font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#b9e8cc; margin-top:2px}
+/* header component tiles — the five key components, tappable to Step 2 */
+.hcomp{
+  text-align:left; color:var(--hero-ink); font:inherit; cursor:pointer; width:100%;
+  display:flex; flex-direction:column; gap:2px; appearance:none; -webkit-appearance:none;
+  transition:border-color .18s, background .18s, transform .18s cubic-bezier(.22,.9,.28,1);
+}
+.hcomp:active{transform:scale(.985)}
+@media(hover:hover){.hcomp:hover{border-color:rgba(255,255,255,.45); background:rgba(255,255,255,.15)}}
+.hcomp:focus-visible{outline:3px solid #8fe0ff; outline-offset:2px}
+.hc-head{display:flex; align-items:flex-start; gap:6px; font-size:12.5px; font-weight:800; line-height:1.25; color:#eafaf0; min-height:32px}
+.hc-emoji{font-size:16px; line-height:1.2; flex:none}
+.hc-name{min-width:0}
+.hcomp .v{margin-top:1px}
+.hc-made{font-size:13.5px; font-weight:800; color:#ffffff; line-height:1.3}
+.hcomp .l{text-transform:none; letter-spacing:.02em; font-size:12px; font-weight:600; color:#cdeeda; line-height:1.35}
 .hero .howto{
   margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;
   font-size:13.5px; color:#d7f3e1; font-weight:600;
@@ -582,12 +598,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     <div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="missionname rise d1" lang="hi"><span class="mn-jal">जल</span>-<span class="mn-jeevan">जीवन</span>-<span class="mn-hariyali">हरियाली</span> <span class="mn-abhiyan">अभियान</span></div>
     <div class="kicker rise d1">Jal Jeevan Hariyali Mission · Supaul District · Bihar</div>
-    <div class="hero-stats rise d2">
-      <div class="hstat"><div class="v num" id="hs-cum">0</div><div class="l">Total made till date</div></div>
-      <div class="hstat"><div class="v num" id="hs-aot">0</div><div class="l">Made this FY 2026–27</div></div>
-      <div class="hstat"><div class="v num" id="hs-comp">9</div><div class="l">Components</div></div>
-      <div class="hstat"><div class="v num" id="hs-places">17</div><div class="l">Blocks + Nagar bodies</div></div>
-    </div>
+    <div class="hero-stats rise d2" id="hero-stats" aria-label="Key components — progress toward target. Tap a component to open it."></div>
     <div class="howto rise d3" aria-label="How it works">
       <span class="step"><b>1</b> Component</span><span class="arr">→</span>
       <span class="step"><b>2</b> Department</span><span class="arr">→</span>
@@ -1058,14 +1069,42 @@ function leftSuffix(a){
 }
 
 /* ---------- home ---------- */
+/* Header tiles: the five components the district watches most closely,
+   in this order, computed with the SAME districtAgg (Patna-first
+   selection) as the "All targets" graph below — so a header tile and
+   its graph bar always agree. Each tile opens that component at Step 2,
+   exactly like tapping it in the Step 1 list. The old generic totals
+   (till-date total, FY total, component count, place count) are gone
+   from the header entirely. */
+var HERO_COMPS = ["Pond","Soakpit","Private Pond (P.Pond)","Rain Water Harvesting (RWH)","Solar Energy"];
 function setHeroStats(){
-  var tc=0, ta=0, geos={}, comps={};
-  ROWS.forEach(function(r){ tc+=r.cum; ta+=r.aot; geos[r.geo]=1; comps[r.comp]=1; });
-  countUp(document.getElementById("hs-cum"), tc);
-  countUp(document.getElementById("hs-aot"), ta);
-  document.getElementById("hs-comp").textContent = Object.keys(comps).length;
-  document.getElementById("hs-places").textContent = Object.keys(geos).length;
-  document.getElementById("comp-count-hint").textContent = Object.keys(comps).length+" components · tap one to see its departments";
+  var comps={};
+  ROWS.forEach(function(r){ comps[r.comp]=1; });
+  var hint=document.getElementById("comp-count-hint");
+  if(hint) hint.textContent = Object.keys(comps).length+" components · tap one to see its departments";
+  var wrap=document.getElementById("hero-stats");
+  if(!wrap) return;
+  wrap.innerHTML="";
+  HERO_COMPS.forEach(function(comp){
+    var a=districtAgg(comp);
+    var meta=metaFor(comp);
+    var kindLabel = a.primaryKind==="T1" ? "Patna target" : (a.primaryKind==="T2" ? "Operational target" : "No target set");
+    var pctTxt = a.pct!==null ? fmtPct(a.pct) : fmt(a.aot);
+    var madeTxt = a.target!==null ? fmt(a.aot)+" of "+fmt(a.target) : fmt(a.aot)+" made";
+    var metaTxt = a.target!==null ? kindLabel+" · "+fmt(a.cum)+" till date" : fmt(a.cum)+" till date";
+    var btn=document.createElement("button");
+    btn.type="button";
+    btn.className="hstat hcomp";
+    btn.setAttribute("data-hero-comp", comp);
+    btn.setAttribute("aria-label", "Open "+meta.short+" — "+pctTxt+", "+madeTxt+", "+metaTxt);
+    btn.innerHTML =
+      '<span class="hc-head"><span class="hc-emoji" aria-hidden="true">'+compEmoji(comp)+'</span><span class="hc-name">'+meta.short+'</span></span>'+
+      '<span class="v num">'+pctTxt+'</span>'+
+      '<span class="hc-made num">'+madeTxt+'</span>'+
+      '<span class="l">'+metaTxt+'</span>';
+    btn.addEventListener("click", function(){ openDepts(comp); });
+    wrap.appendChild(btn);
+  });
 }
 function renderHome(){
   var grid=document.getElementById("comp-grid"); grid.innerHTML="";
