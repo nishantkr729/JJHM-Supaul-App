@@ -271,8 +271,8 @@ h1,h2,h3{margin:0; line-height:1.12}
 .comp-card h3{font-size:17px; font-weight:800}
 .comp-card .depts{font-size:12.5px; color:var(--muted); font-weight:600; margin-top:2px}
 .comp-card .figs{display:flex; gap:16px; margin-top:10px}
-.comp-card .figs div b{font-size:19px; font-weight:900; display:block}
-.comp-card .figs div span{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted)}
+.comp-card .figs b{font-size:19px; font-weight:900; display:block}
+.comp-card .figs>span>span{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); display:block; margin-top:2px}
 .comp-card .go{margin-left:auto; align-self:center; color:var(--muted); flex:none}
 
 /* ---------- breadcrumb / back ---------- */
@@ -627,6 +627,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
 .weekly-main b{font-weight:900}
 .weekly-fig{font-size:14px;font-weight:900;color:var(--green)}
 @media (prefers-color-scheme: dark){.weekly-fig{color:var(--leaf)}}
+.weekly-empty{font-size:13.5px;font-weight:600;color:var(--muted);padding:8px 0 10px;border-top:1px solid var(--line);line-height:1.45}
 .weekly-date{font-size:12.5px;font-weight:700;color:var(--muted);margin-left:auto;white-space:nowrap}
 .weekly-x{flex:none;width:34px;height:34px;min-height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink2);font-size:13px;font-weight:900;display:grid;place-items:center;padding:0;line-height:1}
 
@@ -701,7 +702,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
   <div id="home-weekly"></div>
   <div class="pace-card" id="home-pace"></div>
 
-  <footer>Source: live Google Sheet — JJHM_26-27 Master_Data, District Supaul, FY 2026–27 (built-in saved copy of 228 rows is used only if the sheet can't be reached). “Made this FY” = Achievement (AOT) in 2026–27. Targets: T1 = Patna target, T2 = Operational target. The primary target is the Patna target (T1) wherever one is set; only where there is no Patna target does the Operational target (T2) become primary. Where the sheet sets neither, the app says “No target set”. <a href="https://docs.google.com/spreadsheets/d/1EPtBeTEZSgZamkM3NJTrK0jY_r9B16IjGGNEcJYY5l0/edit?usp=sharing" target="_blank" rel="noopener">Open the Google Sheet</a> to edit the data — the app picks up changes on next load or Refresh.</footer>
+  <footer>Source: live Google Sheet — JJHM_26-27 Master_Data, District Supaul, FY 2026–27 (built-in saved copy of 228 rows is used only if the sheet can't be reached). “Made this FY” = Achievement (AOT) in 2026–27. Targets: T1 = Patna target, T2 = Operational target. The primary target is the Patna target (T1) wherever one is set; only where there is no Patna target does the Operational target (T2) become primary. Where the sheet sets neither, the app says “No target set”. <a href="https://docs.google.com/spreadsheets/d/1EPtBeTEZSgZamkM3NJTrK0jY_r9B16IjGGNEcJYY5l0/edit?usp=sharing" target="_blank" rel="noopener">Open the Google Sheet</a> to edit the data — the app picks up changes on next load or Refresh.<div style="margin-top:10px;font-size:11.5px">App version · 9 Dec 2026 · weekly progress tracker</div></footer>
 </main>
 
 <!-- ============ VIEW: DEPARTMENTS (Step 2) ============ -->
@@ -1233,9 +1234,9 @@ function setHeroStats(){
     btn.setAttribute("aria-label", "Open "+meta.short+" — "+pctTxt+", "+madeTxt+", "+metaTxt);
     btn.innerHTML =
       (rowsMoved(rowsFor(comp))?UP_BADGE:'')+
-      '<span class="hc-head"><span class="hc-emoji" aria-hidden="true">'+compEmoji(comp)+'</span><span class="hc-name">'+meta.short+'</span></span>'+
-      '<span class="v num">'+pctTxt+'</span>'+
-      '<span class="hc-made num">'+madeTxt+'</span>'+
+      '<span class="hc-head"><span class="hc-emoji" aria-hidden="true">'+compEmoji(comp)+'</span><span class="hc-name">'+meta.short+'</span></span> '+
+      '<span class="v num">'+pctTxt+'</span> '+
+      '<span class="hc-made num">'+madeTxt+'</span> '+
       '<span class="l">'+metaTxt+'</span>';
     btn.addEventListener("click", function(){ openDepts(comp); });
     wrap.appendChild(btn);
@@ -1259,8 +1260,8 @@ function renderHome(){
       '<span class="comp-ic" style="font-size:27px;line-height:1" aria-hidden="true">'+compEmoji(comp)+'</span>'+
       '<span style="min-width:0"><h3>'+comp+'</h3>'+
       '<span class="depts">'+meta.blurb+' · '+depts.join(", ")+' · '+places+' places</span>'+
-      '<span class="figs"><span><b class="num">'+fmt(a.aot)+'</b><span>Made this FY</span></span>'+
-      '<span><b class="num">'+fmt(a.cum)+'</b><span>Till date</span></span></span></span>'+
+      '<span class="figs"><span><b class="num">'+fmt(a.aot)+'</b> <span>Made this FY</span></span> '+
+      '<span><b class="num">'+fmt(a.cum)+'</b> <span>Till date</span></span></span></span>'+
       '<span class="go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>';
     btn.addEventListener("click", function(){ openDepts(comp); });
     grid.appendChild(btn);
@@ -1399,16 +1400,16 @@ function openDepts(comp){
   comb.type="button"; comb.className="dept-tile wide";
   if(completed){
     comb.style.background=shadeFor(1,0); comb.classList.add("shaded");
-    comb.innerHTML=(rowsMoved(compRows)?UP_BADGE:'')+'<span class="dc">ALL <small>All departments (combined)</small></span>'+
-      '<span class="dp num" style="font-size:22px">Completed ✓</span>'+
+    comb.innerHTML=(rowsMoved(compRows)?UP_BADGE:'')+'<span class="dc">ALL <small>All departments (combined)</small></span> '+
+      '<span class="dp num" style="font-size:22px">Completed ✓</span> '+
       '<span class="dm">'+fmt(aAll.aot)+' made this FY · '+fmt(aAll.cum)+' till date · '+placesFor(comp,null).length+' places</span>';
   } else {
     if(aAll.pct!==null){
       comb.style.background=shadeFor(aAll.pct,0);
       comb.classList.add("shaded");
     }
-    comb.innerHTML=(rowsMoved(compRows)?UP_BADGE:'')+'<span class="dc">ALL <small>All departments (combined)</small></span>'+
-      '<span class="dp num">'+(aAll.pct!==null?fmtPct(aAll.pct):fmt(aAll.aot))+'</span>'+
+    comb.innerHTML=(rowsMoved(compRows)?UP_BADGE:'')+'<span class="dc">ALL <small>All departments (combined)</small></span> '+
+      '<span class="dp num">'+(aAll.pct!==null?fmtPct(aAll.pct):fmt(aAll.aot))+'</span> '+
       '<span class="dm">'+fmt(aAll.aot)+' made this FY'+(aAll.target!==null?' · target '+fmt(aAll.target)+leftSuffix(aAll):' · no target set')+' · '+placesFor(comp,null).length+' places · '+fmt(aAll.cum)+' till date</span>';
   }
   comb.addEventListener("click", function(){ openPlaces(comp, null); });
@@ -1444,24 +1445,24 @@ function openDepts(comp){
          departments get the completed dark-green style instead. */
       if(completed){
         btn.style.background=shadeFor(1,0); btn.classList.add("shaded");
-        btn.innerHTML=(rowsMoved(info.rows)?UP_BADGE:'')+'<span class="dc">'+dept+'</span>'+
-          '<span class="dp num" style="font-size:20px">Completed ✓</span>'+
-          '<span class="dm">'+fmt(a.aot)+' made this FY</span>'+
+        btn.innerHTML=(rowsMoved(info.rows)?UP_BADGE:'')+'<span class="dc">'+dept+'</span> '+
+          '<span class="dp num" style="font-size:20px">Completed ✓</span> '+
+          '<span class="dm">'+fmt(a.aot)+' made this FY</span> '+
           '<span class="dm">'+info.placeCount+' place'+(info.placeCount!==1?"s":"")+' · '+fmt(a.cum)+' till date</span>';
       } else {
         if(a.pct!==null){
           btn.style.background=shadeFor(a.pct,0);
           btn.classList.add("shaded");
         }
-        btn.innerHTML=(rowsMoved(info.rows)?UP_BADGE:'')+'<span class="dc">'+dept+'</span>'+
-          '<span class="dp num">'+(a.pct!==null?fmtPct(a.pct):fmt(a.aot))+'</span>'+
-          '<span class="dm">'+fmt(a.aot)+' made this FY</span>'+
+        btn.innerHTML=(rowsMoved(info.rows)?UP_BADGE:'')+'<span class="dc">'+dept+'</span> '+
+          '<span class="dp num">'+(a.pct!==null?fmtPct(a.pct):fmt(a.aot))+'</span> '+
+          '<span class="dm">'+fmt(a.aot)+' made this FY</span> '+
           '<span class="dm">'+(a.target!==null?'target '+fmt(a.target)+leftSuffix(a):'No target set')+' · '+info.placeCount+' place'+(info.placeCount!==1?"s":"")+' · '+fmt(a.cum)+' till date</span>';
       }
       btn.addEventListener("click", function(){ openPlaces(comp, dept); });
     } else {
       btn.className="dept-tile nodata";
-      btn.innerHTML='<span class="dc">'+dept+'</span><span class="dp">No data</span><span class="dm">No '+comp+' data for this department</span>';
+      btn.innerHTML='<span class="dc">'+dept+'</span> <span class="dp">No data</span> <span class="dm">No '+comp+' data for this department</span>';
       btn.addEventListener("click", function(){ openNoData(comp, dept); });
     }
     list.appendChild(btn);
@@ -1552,19 +1553,19 @@ function openPlaces(comp, dept){
   var ds=document.getElementById("dist-strip");
   if(isCompletedComp(comp)){
     ds.innerHTML =
-      '<div class="cell"><b class="num">'+fmt(a.aot)+'</b><span>'+(state.dept?state.dept+" — made this FY":"District — made this FY")+'</span></div>'+
-      '<div class="cell"><b class="num">'+fmt(a.cum)+'</b><span>'+(state.dept?state.dept+" — till date":"District — till date")+'</span></div>'+
-      '<div class="cell"><b>Completed ✓</b><span>Plantation status — target achieved</span></div>'+
-      '<div class="cell"><b class="num">'+fmt(a.ip)+'</b><span>In progress</span></div>';
+      '<div class="cell"><b class="num">'+fmt(a.aot)+'</b> <span>'+(state.dept?state.dept+" — made this FY":"District — made this FY")+'</span></div>'+
+      '<div class="cell"><b class="num">'+fmt(a.cum)+'</b> <span>'+(state.dept?state.dept+" — till date":"District — till date")+'</span></div>'+
+      '<div class="cell"><b>Completed ✓</b> <span>Plantation status — target achieved</span></div>'+
+      '<div class="cell"><b class="num">'+fmt(a.ip)+'</b> <span>In progress</span></div>';
   } else {
     var t1txt = a.patnaTotal>0 ? fmt(a.patnaTotal) : (a.t1District>0 ? fmt(a.t1District)+" (district)" : "No target set");
     var t2txt = a.hasT2 ? fmt(a.t2) : "No target set";
     var pctTxt = a.pct!==null ? fmtPct(a.pct)+" of "+a.targetKind : "No target set";
     ds.innerHTML =
-      '<div class="cell"><b class="num">'+fmt(a.aot)+'</b><span>'+(state.dept?state.dept+" — made this FY":"District — made this FY")+'</span></div>'+
-      '<div class="cell"><b class="num">'+fmt(a.cum)+'</b><span>'+(state.dept?state.dept+" — till date":"District — till date")+'</span></div>'+
-      '<div class="cell"><b class="num">'+t2txt+'</b><span>Operational target (T2)</span></div>'+
-      '<div class="cell"><b class="num">'+t1txt+'</b><span>Patna target (T1) · '+pctTxt+'</span></div>';
+      '<div class="cell"><b class="num">'+fmt(a.aot)+'</b> <span>'+(state.dept?state.dept+" — made this FY":"District — made this FY")+'</span></div>'+
+      '<div class="cell"><b class="num">'+fmt(a.cum)+'</b> <span>'+(state.dept?state.dept+" — till date":"District — till date")+'</span></div>'+
+      '<div class="cell"><b class="num">'+t2txt+'</b> <span>Operational target (T2)</span></div>'+
+      '<div class="cell"><b class="num">'+t1txt+'</b> <span>Patna target (T1) · '+pctTxt+'</span></div>';
   }
   renderMap(comp, state.dept, null);
   renderGraph(comp, state.dept);
@@ -1619,7 +1620,7 @@ var backToDeptsBtn=document.getElementById("back-to-depts"); if(backToDeptsBtn) 
 function targetCell(label, value, hl){
   var v = (value===null||value===undefined||value===0) ? "No target set" : fmt(value);
   var small = (value===null||value===undefined||value===0);
-  return '<div class="tcell'+(hl?" hl":"")+'"><b class="num" style="'+(small?"font-size:16px;padding:4px 0":"")+'">'+v+'</b><span>'+label+'</span></div>';
+  return '<div class="tcell'+(hl?" hl":"")+'"><b class="num" style="'+(small?"font-size:16px;padding:4px 0":"")+'">'+v+'</b> <span>'+label+'</span></div>';
 }
 function openDetail(comp, dept, geo){
   state.comp=comp; state.geo=geo; state.dept=dept||null;
@@ -1643,19 +1644,19 @@ function openDetail(comp, dept, geo){
   document.getElementById("d-progress-right").textContent = (!completed && a.pct!==null) ? fmtPct(a.pct)+" achieved" : "";
   requestAnimationFrame(function(){ setTimeout(function(){ bar.style.width = completed? "100%" : (a.pct===null? "0%" : Math.min(100,a.pct*100)+"%"); }, reduced?0:60); });
   var tg=document.getElementById("d-targets");
-  var remCell = completed ? '<div class="tcell hl"><b class="num">✓</b><span>Target achieved</span></div>' :
-    '<div class="tcell"><b class="num">'+(a.remaining===null?"—":fmt(a.remaining))+'</b><span>'+(a.target===null?"Remaining":"Remaining vs "+a.targetKind)+'</span></div>';
-  var pctCell = completed ? '<div class="tcell"><b class="num" style="font-size:16px;padding:4px 0">Completed ✓</b><span>Status</span></div>' :
-    '<div class="tcell"><b class="num">'+(a.pct===null?"—":fmtPct(a.pct))+'</b><span>% achieved</span></div>';
+  var remCell = completed ? '<div class="tcell hl"><b class="num">✓</b> <span>Target achieved</span></div>' :
+    '<div class="tcell"><b class="num">'+(a.remaining===null?"—":fmt(a.remaining))+'</b> <span>'+(a.target===null?"Remaining":"Remaining vs "+a.targetKind)+'</span></div>';
+  var pctCell = completed ? '<div class="tcell"><b class="num" style="font-size:16px;padding:4px 0">Completed ✓</b> <span>Status</span></div>' :
+    '<div class="tcell"><b class="num">'+(a.pct===null?"—":fmtPct(a.pct))+'</b> <span>% achieved</span></div>';
   tg.innerHTML =
     targetCell("Operational target (T2)", a.hasT2?a.t2:null, a.primaryKind==="T2")+
     targetCell("Patna target (T1)", a.hasT1?a.t1:null, a.primaryKind==="T1")+
-    '<div class="tcell"><b class="num">'+fmt(a.cum)+'</b><span>Total made till date</span></div>'+
+    '<div class="tcell"><b class="num">'+fmt(a.cum)+'</b> <span>Total made till date</span></div>'+
     remCell+
-    '<div class="tcell"><b class="num">'+fmt(a.ip)+'</b><span>In progress</span></div>'+
-    '<div class="tcell"><b class="num">'+fmt(a.ws)+'</b><span>Work started (AOT)</span></div>'+
+    '<div class="tcell"><b class="num">'+fmt(a.ip)+'</b> <span>In progress</span></div>'+
+    '<div class="tcell"><b class="num">'+fmt(a.ws)+'</b> <span>Work started (AOT)</span></div>'+
     pctCell+
-    '<div class="tcell"><b class="num">'+rows.length+'</b><span>Department row'+(rows.length>1?"s":"")+'</span></div>';
+    '<div class="tcell"><b class="num">'+rows.length+'</b> <span>Department row'+(rows.length>1?"s":"")+'</span></div>';
   var note=document.getElementById("d-note");
   var notes=a.notes.slice();
   if(a.t1Parked>0) notes.unshift("Patna target (department district figure): "+fmt(a.t1Parked)+" — this is the "+deptLabel(state.dept)+" department's district Patna figure; it counts in the department total, not as "+geo+"'s own target. "+geo+"'s own target is the operational target shown above.");
@@ -1682,12 +1683,12 @@ function openDetail(comp, dept, geo){
     card.innerHTML =
       '<div class="top"><span class="dept-badge">'+r.dept+'</span><span class="src">Sheet: '+r.ss+'</span><span class="dgeo">'+r.geo+'</span></div>'+
       '<div class="dept-nums">'+
-      '<div><b class="num">'+fmt(r.aot)+'</b><span>Achievement FY 26-27</span></div>'+
-      '<div><b class="num">'+fmt(r.cum)+'</b><span>Cumulative achievement (JJHM portal)</span></div>'+
-      '<div><b class="num">'+t2+'</b><span>Target T2</span></div>'+
-      '<div><b class="num">'+t1+'</b><span>Target T1</span></div>'+
-      '<div><b class="num">'+fmt(r.ip)+'</b><span>In progress</span></div>'+
-      '<div><b class="num" style="font-size:13px;padding-top:3px">'+r.st+'</b><span>Status in sheet</span></div>'+
+      '<div><b class="num">'+fmt(r.aot)+'</b> <span>Achievement FY 26-27</span></div>'+
+      '<div><b class="num">'+fmt(r.cum)+'</b> <span>Cumulative achievement (JJHM portal)</span></div>'+
+      '<div><b class="num">'+t2+'</b> <span>Target T2</span></div>'+
+      '<div><b class="num">'+t1+'</b> <span>Target T1</span></div>'+
+      '<div><b class="num">'+fmt(r.ip)+'</b> <span>In progress</span></div>'+
+      '<div><b class="num" style="font-size:13px;padding-top:3px">'+r.st+'</b> <span>Status in sheet</span></div>'+
       '</div>'+(r.note?'<div class="dnote">'+r.note+'</div>':"")+checkNote+parkedNote;
     dl.appendChild(card);
   });
@@ -1740,13 +1741,13 @@ function renderMap(comp, dept, selGeo){
       (blockNoteLines(comp, dept, g).length?'<span class="notebadge" role="img" aria-label="Has a note" title="Has a note">📝</span>':"");
     if(completed){
       tile.style.background=shadeFor(1,0);
-      tile.innerHTML='<span class="tn">'+g+'</span><span class="tv num" style="font-size:15px">Completed ✓</span><span class="tt">'+fmt(a.aot)+' made this FY · '+fmt(a.cum)+' till date</span>'+badges;
+      tile.innerHTML='<span class="tn">'+g+'</span> <span class="tv num" style="font-size:15px">Completed ✓</span> <span class="tt">'+fmt(a.aot)+' made this FY · '+fmt(a.cum)+' till date</span>'+badges;
     } else {
       tile.style.background=shadeFor(a.pct, frac);
       var tv = a.pct!==null ? fmtPct(a.pct) : fmt(a.aot);
       var small = a.pct!==null ? "" : " made";
       var tline = a.target!==null ? fmt(a.aot)+" made · target "+fmt(a.target)+leftSuffix(a) : fmt(a.cum)+" till date · no target";
-      tile.innerHTML='<span class="tn">'+g+'</span><span class="tv num">'+tv+'<small>'+small+'</small></span><span class="tt">'+tline+'</span>'+badges;
+      tile.innerHTML='<span class="tn">'+g+'</span> <span class="tv num">'+tv+'<small>'+small+'</small></span> <span class="tt">'+tline+'</span>'+badges;
     }
     tile.addEventListener("click", function(){ openDetail(comp, dept, g); });
     grid.appendChild(tile);
@@ -1754,8 +1755,8 @@ function renderMap(comp, dept, selGeo){
   document.getElementById("map-legend").innerHTML = completed ?
     '<span><i style="background:hsl(152 52% 42%)"></i>Completed ✓</span>' :
     (anyTarget ?
-    '<span><i style="background:hsl(152 52% 42%)"></i>Dark = near / at target</span><span><i style="background:hsl(152 52% 66%)"></i>Light = halfway</span><span><i style="background:hsl(152 52% 93%)"></i>White = just started</span>' :
-    '<span><i style="background:hsl(152 52% 84%)"></i>Fewer till date</span><span><i style="background:hsl(152 52% 43%)"></i>Most till date</span>');
+    '<span><i style="background:hsl(152 52% 42%)"></i>Dark = near / at target</span> <span><i style="background:hsl(152 52% 66%)"></i>Light = halfway</span> <span><i style="background:hsl(152 52% 93%)"></i>White = just started</span>' :
+    '<span><i style="background:hsl(152 52% 84%)"></i>Fewer till date</span> <span><i style="background:hsl(152 52% 43%)"></i>Most till date</span>');
 }
 
 /* ---------- Plantation = completed (display override, sheet untouched) ---------- */
@@ -1864,7 +1865,9 @@ function rowsMoved(rows){
 var UP_BADGE='<span class="upbadge" role="img" aria-label="Progress this week" title="Progress this week">⬆</span>';
 /* The "This week's progress" list — one row per active entry, shown
    under the Step 3 "Progress toward target" graph and under the front
-   page's "All targets" graph. No active entries = no box at all. Each
+   page's "All targets" graph. The box always renders: with no active
+   entries it shows the header plus a quiet "no new progress" line, so
+   the feature is visible even when there is nothing to report. Each
    row's ✕ dismisses that rise for good (its arrow goes too). */
 function renderWeeklyProgress(){
   var entries=activeProgressEntries().slice().sort(function(x,y){
@@ -1874,7 +1877,11 @@ function renderWeeklyProgress(){
   });
   ["home-weekly","place-weekly"].forEach(function(id){
     var box=document.getElementById(id); if(!box) return;
-    if(!entries.length){ box.innerHTML=""; return; }
+    if(!entries.length){
+      box.innerHTML='<div class="weekly-card"><div class="weekly-head">📈 This week&rsquo;s progress</div>'+
+        '<div class="weekly-empty">No new progress since your last comparison — when a number rises in the sheet, it will show here for a week.</div></div>';
+      return;
+    }
     box.innerHTML='<div class="weekly-card"><div class="weekly-head">📈 This week&rsquo;s progress</div>'+
       entries.map(function(e){
         return '<div class="weekly-row">'+
