@@ -573,6 +573,41 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
 .fb-remind-datewrap{margin-top:10px}
 .fb-remind-note{font-size:13px;line-height:1.5;color:#4a6353;margin:7px 0 0}
 
+/* ---------- progress arrows, note badges, dark dept tiles, notes section ---------- */
+.dept-tile,.comp-card,.hcomp{position:relative}
+.upbadge{
+  position:absolute; top:8px; right:8px; z-index:3;
+  width:27px; height:27px; border-radius:50%;
+  background:#0b5d3b; color:#fff; font-size:15px; line-height:27px; text-align:center;
+  box-shadow:0 0 0 2px rgba(255,255,255,.65), 0 0 12px 3px rgba(46,190,110,.85);
+  animation:upglow 1.6s ease-in-out infinite; pointer-events:none;
+}
+@keyframes upglow{
+  0%,100%{box-shadow:0 0 0 2px rgba(255,255,255,.65), 0 0 8px 2px rgba(46,190,110,.55); transform:translateY(0)}
+  50%{box-shadow:0 0 0 2px rgba(255,255,255,.65), 0 0 16px 5px rgba(46,190,110,.95); transform:translateY(-2px)}
+}
+@media (prefers-reduced-motion: reduce){.upbadge{animation:none}}
+.notebadge{
+  position:absolute; bottom:7px; right:7px; z-index:3;
+  font-size:13px; line-height:1; background:rgba(255,255,255,.88);
+  border:1px solid rgba(6,57,42,.25); border-radius:999px; padding:3px 6px; pointer-events:none;
+}
+.map-tile .tn{padding-right:24px}
+.dept-tile.on-dark{color:#eafaf0; border-color:rgba(6,57,42,.3)}
+.dept-tile.on-dark .dp{color:#ffffff}
+.dept-tile.on-dark .dm{color:#d7f3e1}
+.dept-tile.on-dark .dc small{color:#b9e8cc}
+.notes-card{border:1.5px solid var(--line); border-radius:15px; padding:15px; background:var(--surface); margin-top:12px}
+.note-line-item{font-size:14.5px; line-height:1.55; padding:9px 11px; background:var(--surface2); border:1px solid var(--line); border-radius:11px; margin-top:8px}
+.note-none{font-size:14px; color:var(--muted); font-weight:600; padding:6px 0 2px}
+.nf-field{margin-top:12px}
+.nf-field label{display:block; font-size:14px; font-weight:800; margin-bottom:6px}
+.nf-field input,.nf-field textarea{width:100%; border:1.5px solid var(--line2); background:var(--surface); color:var(--ink); border-radius:11px; padding:11px 12px; font-size:16px; font-family:inherit; min-height:48px}
+.nf-field textarea{min-height:76px; resize:vertical}
+.note-msg{margin-top:12px; font-size:14.5px; line-height:1.5; font-weight:700; color:var(--green); background:var(--chip); border:1.5px solid var(--line2); border-radius:11px; padding:10px 12px}
+@media (prefers-color-scheme: dark){.note-msg{color:var(--leaf)}}
+.note-msg.err{color:var(--red); background:var(--red-soft)}
+
 </style>
 </head>
 <body>
@@ -730,6 +765,15 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     </div>
   </section>
 
+  <div class="sec-head"><h2>📝 Notes</h2><span class="hint" id="notes-hint"></span></div>
+  <section class="notes-card" aria-label="Notes for this block">
+    <div id="notes-list"></div>
+    <div class="nf-field"><label for="note-who">Who said it</label><input id="note-who" type="text" placeholder="Name / designation of the person" /></div>
+    <div class="nf-field"><label for="note-what">What they said</label><textarea id="note-what" placeholder="What was said about this block's work…"></textarea></div>
+    <div class="note-msg" id="note-msg" hidden></div>
+    <div class="actions-row"><button class="btn-primary" type="button" id="note-save">💾 Save note to the sheet</button></div>
+  </section>
+
   <div class="sec-head"><h2>Department breakdown</h2><span class="hint" id="d-dept-hint"></span></div>
   <div class="dept-list" id="d-depts"></div>
 
@@ -848,14 +892,14 @@ var ROWS = buildRows(RAW);
    it never appears in any tile, aggregate, graph, share card, notification
    or form. The Google Sheet itself is not changed. */
 function isUnknownDept(d){ return /^unknown/i.test(String(d||"").trim()); }
-function buildRows(src){ return src.filter(function(r){ return !isUnknownDept(r.d); }).map(function(r){
+function buildRows(src){ return markParkedT1(src.filter(function(r){ return !isUnknownDept(r.d); }).map(function(r){
   return {
     comp:r.c, dept:r.d, gt:r.gt, geo:r.g,
     cum:num(r.cum), ws:num(r.ws), t1:(r.t1===null||r.t1===undefined)?null:num(r.t1),
     t2:(r.t2===null||r.t2===undefined)?null:num(r.t2),
     aot:num(r.aot), ip:num(r.ip), st:r.st||"", ss:r.ss||"", note:r.note||""
   };
-  });
+  }));
 }
 function num(v){ var n = (v===null||v===undefined||v==="")?0:Number(v); return isNaN(n)?0:n; }
 
@@ -906,22 +950,61 @@ function fmtPct(p){ return (Math.round(p*1000)/10).toLocaleString("en-IN")+"%"; 
    componentLevel=true, see districtAgg) but is never a single block's
    or department's own target — at those levels it stays a reference
    line ("Patna target (district)"). */
+/* LONE-PATNA RULE (app-side only — the sheet is untouched): within one
+   (component, department) group, if EXACTLY ONE row carries a Patna
+   target (T1 > 0), that same row also has its own Operational target
+   (T2 > 0), and at least one other row in the group has T2 > 0 with no
+   T1 — then that lone T1 is a district-level figure parked on the row
+   (e.g. Soakpit → RDD: Basantpur T1=200 while every block's own target
+   is T2=25). The parked T1 still counts in the DEPARTMENT total and
+   the DISTRICT total exactly as before, but it is NOT that block's own
+   target: the block's primary is its own T2. Verified non-case:
+   Soakpit → UDHD Nirmali (NP) has T1=3 but T2=0, so the rule does not
+   fire and it keeps Patna 3 as its own target. */
+function markParkedT1(rows){
+  var groups={};
+  rows.forEach(function(r){ var k=r.comp+"|"+r.dept; (groups[k]=groups[k]||[]).push(r); });
+  Object.keys(groups).forEach(function(k){
+    var g=groups[k];
+    g.forEach(function(r){ r.t1Parked=false; });
+    var withT1=g.filter(function(r){ return r.t1!==null && r.t1!==undefined && r.t1>0; });
+    if(withT1.length!==1) return;
+    var lone=withT1[0];
+    if(!(lone.t2>0)) return;
+    var otherHasT2Only=g.some(function(r){ return r!==lone && r.t2>0 && !(r.t1>0); });
+    if(!otherHasT2Only) return;
+    lone.t1Parked=true;
+  });
+  return rows;
+}
 function rowPrimary(r){
   /* Single-row selection, used by the bell's per-block stuck check: for
      one row the selection rule is simply that row's T1 if set, else its
-     T2 (a district-level T1 is not the block's own target — see above). */
+     T2 (a district-level T1 is not the block's own target — see above).
+     A PARKED lone T1 (see markParkedT1) is likewise not the block's own
+     target — the block's effective primary is its own T2. */
+  if(r.t1Parked){
+    if(r.t2!==null && r.t2!==undefined && r.t2>0) return {value:r.t2, kind:"T2"};
+    return null;
+  }
   if(r.t1!==null && r.t1!==undefined && r.t1>0 && r.t1<100000) return {value:r.t1, kind:"T1"};
   if(r.t2!==null && r.t2!==undefined && r.t2>0) return {value:r.t2, kind:"T2"};
   return null;
 }
-function aggRows(rows, componentLevel){
-  var a = {cum:0, ws:0, aot:0, ip:0, t2:0, t1:0, hasT1:false, hasT2:false, t1District:0, notes:[], rows:rows,
+function aggRows(rows, componentLevel, blockLevel){
+  var a = {cum:0, ws:0, aot:0, ip:0, t2:0, t1:0, hasT1:false, hasT2:false, t1District:0, t1Parked:0, notes:[], rows:rows,
            componentLevel:!!componentLevel, primaryKind:null, patnaTotal:0};
   rows.forEach(function(r){
     a.cum+=r.cum; a.ws+=r.ws; a.aot+=r.aot; a.ip+=r.ip;
     if(r.t2!==null && r.t2>0){ a.t2+=r.t2; a.hasT2=true; }
     if(r.t1!==null && r.t1>0){
       if(r.t1>=100000){ a.t1District+=r.t1; }
+      /* Block-level scopes only: a parked lone T1 is the department's
+         district figure, not this block's target — it is kept aside
+         (a.t1Parked, reference only) and the block falls back to its
+         own T2. Department and district scopes pass blockLevel=false
+         and count it in their Patna total as usual. */
+      else if(blockLevel && r.t1Parked){ a.t1Parked+=r.t1; }
       else { a.t1+=r.t1; a.hasT1=true; }
     }
     if(r.note && a.notes.indexOf(r.note)===-1) a.notes.push(r.note);
@@ -1125,6 +1208,7 @@ function setHeroStats(){
     btn.setAttribute("data-hero-comp", comp);
     btn.setAttribute("aria-label", "Open "+meta.short+" — "+pctTxt+", "+madeTxt+", "+metaTxt);
     btn.innerHTML =
+      (rowsMoved(rowsFor(comp))?UP_BADGE:'')+
       '<span class="hc-head"><span class="hc-emoji" aria-hidden="true">'+compEmoji(comp)+'</span><span class="hc-name">'+meta.short+'</span></span>'+
       '<span class="v num">'+pctTxt+'</span>'+
       '<span class="hc-made num">'+madeTxt+'</span>'+
@@ -1147,6 +1231,7 @@ function renderHome(){
     btn.type="button"; btn.className="comp-card rise"; btn.style.animationDelay=(0.05*idx)+"s";
     btn.setAttribute("data-comp", comp);
     btn.innerHTML =
+      (rowsMoved(rows)?UP_BADGE:'')+
       '<span class="comp-ic" style="font-size:27px;line-height:1" aria-hidden="true">'+compEmoji(comp)+'</span>'+
       '<span style="min-width:0"><h3>'+comp+'</h3>'+
       '<span class="depts">'+meta.blurb+' · '+depts.join(", ")+' · '+places+' places</span>'+
@@ -1188,6 +1273,14 @@ function renderHomeGraph(){
        own bar below still renders from `a` exactly as before. */
     if(a.t1District>0){ paceExcl.push({name:metaFor(comp).short, fig:a.t1District}); }
     else { totAot+=a.aot; if(a.target!==null&&a.target>0) totTgt+=a.target; }
+    if(comp==="Plantation"){
+      /* Completed (display override): full dark-green bar, "Completed ✓"
+         label, till-date figure kept as data. The pace totals above are
+         unaffected — Plantation was already excluded from them. */
+      return '<div class="grow"><span class="gl">'+compEmoji(comp)+' '+metaFor(comp).short+'</span>'+
+        '<span class="gtrack"><i style="width:100%;background:var(--green)"></i><span class="pace" style="left:'+(pace*100)+'%"></span></span>'+
+        '<span class="gv num">Completed ✓ · '+fmt(a.cum)+' till date</span></div>';
+    }
     var w=a.pct!==null?Math.min(100,a.pct*100):0;
     var gv=a.pct!==null ? fmtPct(a.pct)+' · '+fmt(a.aot)+' of '+fmt(a.target) : fmt(a.aot)+' made · no target set';
     return '<div class="grow"><span class="gl">'+compEmoji(comp)+' '+metaFor(comp).short+'</span>'+
@@ -1276,11 +1369,23 @@ function openDepts(comp){
     "All 11 departments in Master_Data are listed below for "+comp+". Departments with data show how many places they cover; departments with no "+comp+" data are still listed and marked clearly. Or open the combined view for all departments together.";
   var list=document.getElementById("dept-pick-list"); list.innerHTML="";
   var aAll=districtAgg(comp);
+  var completed=isCompletedComp(comp);
   var comb=document.createElement("button");
   comb.type="button"; comb.className="dept-tile wide";
-  comb.innerHTML='<span class="dc">ALL <small>All departments (combined)</small></span>'+
-    '<span class="dp num">'+(aAll.pct!==null?fmtPct(aAll.pct):fmt(aAll.aot))+'</span>'+
-    '<span class="dm">'+fmt(aAll.aot)+' made this FY'+(aAll.target!==null?' · target '+fmt(aAll.target)+leftSuffix(aAll):' · no target set')+' · '+placesFor(comp,null).length+' places · '+fmt(aAll.cum)+' till date</span>';
+  if(completed){
+    comb.style.background=shadeFor(1,0); comb.classList.add("on-dark");
+    comb.innerHTML=(rowsMoved(compRows)?UP_BADGE:'')+'<span class="dc">ALL <small>All departments (combined)</small></span>'+
+      '<span class="dp num" style="font-size:22px">Completed ✓</span>'+
+      '<span class="dm">'+fmt(aAll.aot)+' made this FY · '+fmt(aAll.cum)+' till date · '+placesFor(comp,null).length+' places</span>';
+  } else {
+    if(aAll.pct!==null){
+      comb.style.background=shadeFor(aAll.pct,0);
+      if(90-Math.min(1,Math.max(0,aAll.pct))*48<=56) comb.classList.add("on-dark");
+    }
+    comb.innerHTML=(rowsMoved(compRows)?UP_BADGE:'')+'<span class="dc">ALL <small>All departments (combined)</small></span>'+
+      '<span class="dp num">'+(aAll.pct!==null?fmtPct(aAll.pct):fmt(aAll.aot))+'</span>'+
+      '<span class="dm">'+fmt(aAll.aot)+' made this FY'+(aAll.target!==null?' · target '+fmt(aAll.target)+leftSuffix(aAll):' · no target set')+' · '+placesFor(comp,null).length+' places · '+fmt(aAll.cum)+' till date</span>';
+  }
   comb.addEventListener("click", function(){ openPlaces(comp, null); });
   list.appendChild(comb);
   /* Build info for every department in the master list, plus any extra dept found in live data */
@@ -1309,10 +1414,25 @@ function openDepts(comp){
     if(info.has){
       var a=info.a;
       btn.className="dept-tile";
-      btn.innerHTML='<span class="dc">'+dept+'</span>'+
-        '<span class="dp num">'+(a.pct!==null?fmtPct(a.pct):fmt(a.aot))+'</span>'+
-        '<span class="dm">'+fmt(a.aot)+' made this FY</span>'+
-        '<span class="dm">'+(a.target!==null?'target '+fmt(a.target)+leftSuffix(a):'No target set')+' · '+info.placeCount+' place'+(info.placeCount!==1?"s":"")+' · '+fmt(a.cum)+' till date</span>';
+      /* Same gradient shading as the block tiles, by this department's %
+         (order unchanged — she navigates by department code). Plantation
+         departments get the completed dark-green style instead. */
+      if(completed){
+        btn.style.background=shadeFor(1,0); btn.classList.add("on-dark");
+        btn.innerHTML=(rowsMoved(info.rows)?UP_BADGE:'')+'<span class="dc">'+dept+'</span>'+
+          '<span class="dp num" style="font-size:20px">Completed ✓</span>'+
+          '<span class="dm">'+fmt(a.aot)+' made this FY</span>'+
+          '<span class="dm">'+info.placeCount+' place'+(info.placeCount!==1?"s":"")+' · '+fmt(a.cum)+' till date</span>';
+      } else {
+        if(a.pct!==null){
+          btn.style.background=shadeFor(a.pct,0);
+          if(90-Math.min(1,Math.max(0,a.pct))*48<=56) btn.classList.add("on-dark");
+        }
+        btn.innerHTML=(rowsMoved(info.rows)?UP_BADGE:'')+'<span class="dc">'+dept+'</span>'+
+          '<span class="dp num">'+(a.pct!==null?fmtPct(a.pct):fmt(a.aot))+'</span>'+
+          '<span class="dm">'+fmt(a.aot)+' made this FY</span>'+
+          '<span class="dm">'+(a.target!==null?'target '+fmt(a.target)+leftSuffix(a):'No target set')+' · '+info.placeCount+' place'+(info.placeCount!==1?"s":"")+' · '+fmt(a.cum)+' till date</span>';
+      }
       btn.addEventListener("click", function(){ openPlaces(comp, dept); });
     } else {
       btn.className="dept-tile nodata";
@@ -1339,13 +1459,14 @@ function renderDeptGraph(comp, infos){
     return {label:x.dept, a:x.a};
   });
   items.sort(graphItemSort);
-  if(hint) hint.textContent = items.some(function(x){ return x.a.pct!==null; }) ?
-    "Amber line = steady pace — "+fmtPct(pace)+" of the FY has passed" : "";
+  if(hint) hint.textContent = isCompletedComp(comp) ? "Plantation is complete ✓" :
+    (items.some(function(x){ return x.a.pct!==null; }) ?
+    "Amber line = steady pace — "+fmtPct(pace)+" of the FY has passed" : "");
   if(!items.length){
     wrap.innerHTML='<div class="empty-msg" style="margin-top:0">No department has data for this component yet.</div>';
     return;
   }
-  wrap.innerHTML=items.map(function(x){ return graphBarHtml(x.label, x.a, pace); }).join("");
+  wrap.innerHTML=items.map(function(x){ return isCompletedComp(comp) ? graphBarCompletedHtml(x.label, x.a) : graphBarHtml(x.label, x.a, pace); }).join("");
 }
 /* Shared ordering + bar markup for the department graph and the block
    graph, so the two graphs stay identical in styling and behaviour:
@@ -1367,6 +1488,14 @@ function graphBarHtml(label, a, pace){
   return '<div class="grow"><span class="gl">'+label+'</span>'+
     '<span class="gtrack"></span>'+
     '<span class="gv num">'+fmt(a.aot)+' made · no target set</span></div>';
+}
+/* Plantation is complete (display override): its graph rows are a full
+   dark-green bar labelled Completed ✓ with the made / till-date numbers
+   as data — never a % of the district Patna figure. */
+function graphBarCompletedHtml(label, a){
+  return '<div class="grow"><span class="gl">'+label+'</span>'+
+    '<span class="gtrack"><i style="width:100%;background:var(--green)"></i></span>'+
+    '<span class="gv num">Completed ✓ · '+fmt(a.aot)+' made · '+fmt(a.cum)+' till date</span></div>';
 }
 function openNoData(comp, dept){
   state.comp=comp; state.dept=dept; state.geo=null;
@@ -1392,19 +1521,36 @@ function openPlaces(comp, dept){
   var a=aggRows(scopedRows);
   /* Combined view uses the component-level aggregate (district Patna rule included) */
   if(!state.dept) a=districtAgg(comp);
-  document.getElementById("places-sub").textContent =
+  document.getElementById("places-sub").textContent = isCompletedComp(comp) ?
+    metaFor(comp).blurb+" — "+deptLabel(state.dept)+". Plantation is complete ✓ — each block shows the work made this year (FY 2026–27) and till date." :
     metaFor(comp).blurb+" — "+deptLabel(state.dept)+". The big number on each block is what was made this year (FY 2026–27).";
   var ds=document.getElementById("dist-strip");
-  var t1txt = a.patnaTotal>0 ? fmt(a.patnaTotal) : (a.t1District>0 ? fmt(a.t1District)+" (district)" : "No target set");
-  var t2txt = a.hasT2 ? fmt(a.t2) : "No target set";
-  var pctTxt = a.pct!==null ? fmtPct(a.pct)+" of "+a.targetKind : "No target set";
-  ds.innerHTML =
-    '<div class="cell"><b class="num">'+fmt(a.aot)+'</b><span>'+(state.dept?state.dept+" — made this FY":"District — made this FY")+'</span></div>'+
-    '<div class="cell"><b class="num">'+fmt(a.cum)+'</b><span>'+(state.dept?state.dept+" — till date":"District — till date")+'</span></div>'+
-    '<div class="cell"><b class="num">'+t2txt+'</b><span>Operational target (T2)</span></div>'+
-    '<div class="cell"><b class="num">'+t1txt+'</b><span>Patna target (T1) · '+pctTxt+'</span></div>';
+  if(isCompletedComp(comp)){
+    ds.innerHTML =
+      '<div class="cell"><b class="num">'+fmt(a.aot)+'</b><span>'+(state.dept?state.dept+" — made this FY":"District — made this FY")+'</span></div>'+
+      '<div class="cell"><b class="num">'+fmt(a.cum)+'</b><span>'+(state.dept?state.dept+" — till date":"District — till date")+'</span></div>'+
+      '<div class="cell"><b>Completed ✓</b><span>Plantation status — target achieved</span></div>'+
+      '<div class="cell"><b class="num">'+fmt(a.ip)+'</b><span>In progress</span></div>';
+  } else {
+    var t1txt = a.patnaTotal>0 ? fmt(a.patnaTotal) : (a.t1District>0 ? fmt(a.t1District)+" (district)" : "No target set");
+    var t2txt = a.hasT2 ? fmt(a.t2) : "No target set";
+    var pctTxt = a.pct!==null ? fmtPct(a.pct)+" of "+a.targetKind : "No target set";
+    ds.innerHTML =
+      '<div class="cell"><b class="num">'+fmt(a.aot)+'</b><span>'+(state.dept?state.dept+" — made this FY":"District — made this FY")+'</span></div>'+
+      '<div class="cell"><b class="num">'+fmt(a.cum)+'</b><span>'+(state.dept?state.dept+" — till date":"District — till date")+'</span></div>'+
+      '<div class="cell"><b class="num">'+t2txt+'</b><span>Operational target (T2)</span></div>'+
+      '<div class="cell"><b class="num">'+t1txt+'</b><span>Patna target (T1) · '+pctTxt+'</span></div>';
+  }
   renderMap(comp, state.dept, null);
   renderGraph(comp, state.dept);
+  /* Notes for the 📝 tile badges: fetch this component's sheet(s) for the
+     chosen department (all of them in combined mode); when they land,
+     re-render the tiles so badges appear. A failed fetch shows nothing. */
+  loadNotesForSheets(distinctSheets(scopedRows), function(){
+    if(state.comp===comp && (state.dept||null)===(dept||null) && !document.getElementById("view-places").hidden){
+      renderMap(comp, state.dept, null);
+    }
+  });
   show("places");
   commitNav({view:"places", comp:comp, geo:null, dept:state.dept});
 }
@@ -1427,17 +1573,18 @@ function renderGraph(comp, dept){
   var hint=document.getElementById("graph-hint");
   var pace=fyElapsed();
   var items=placesFor(comp, dept).map(function(p){
-    return {label:p.geo, a:aggRows(rowsForDept(comp, dept, p.geo))};
+    return {label:p.geo, a:aggRows(rowsForDept(comp, dept, p.geo), false, true)};
   });
   items.sort(graphItemSort);
-  if(hint) hint.textContent = items.some(function(x){ return x.a.pct!==null; }) ?
+  if(hint) hint.textContent = isCompletedComp(comp) ? "Plantation is complete ✓" :
+    (items.some(function(x){ return x.a.pct!==null; }) ?
     "Amber line = steady pace — "+fmtPct(pace)+" of the FY has passed" :
-    "";
+    "");
   if(!items.length){
     wrap.innerHTML='<div class="empty-msg" style="margin-top:0">No places are listed for this component + department yet.</div>';
     return;
   }
-  wrap.innerHTML=items.map(function(x){ return graphBarHtml(x.label, x.a, pace); }).join("");
+  wrap.innerHTML=items.map(function(x){ return isCompletedComp(comp) ? graphBarCompletedHtml(x.label, x.a) : graphBarHtml(x.label, x.a, pace); }).join("");
 }
 var backToDeptsBtn=document.getElementById("back-to-depts"); if(backToDeptsBtn) backToDeptsBtn.addEventListener("click", function(){ navBack(); });
 
@@ -1449,7 +1596,8 @@ function targetCell(label, value, hl){
 }
 function openDetail(comp, dept, geo){
   state.comp=comp; state.geo=geo; state.dept=dept||null;
-  var rows=detailRows(), a=aggRows(rows);
+  var rows=detailRows(), a=aggRows(rows, false, true);
+  var completed=isCompletedComp(comp);
   var allRows=rowsFor(comp,geo);
   var gt=allRows[0]?allRows[0].gt:"";
   document.getElementById("crumb-comp2").textContent=comp;
@@ -1459,25 +1607,31 @@ function openDetail(comp, dept, geo){
   countUp(document.getElementById("d-bignum"), a.aot);
   document.getElementById("d-biglab").textContent = metaFor(comp).short+" made this year — FY 2026–27";
   var st=document.getElementById("d-status");
-  st.textContent=a.status; st.className="statuspill "+statusClass(a);
+  if(completed){ st.textContent="Completed ✓"; st.className="statuspill"; }
+  else { st.textContent=a.status; st.className="statuspill "+statusClass(a); }
   var bar=document.getElementById("d-progress");
-  document.getElementById("d-progress-wrap").style.display = a.pct===null?"none":"";
-  document.getElementById("d-progress-left").textContent = a.pct===null ? "" :
-    fmt(a.aot)+" of "+fmt(a.target)+" — "+a.targetKind;
-  document.getElementById("d-progress-right").textContent = a.pct===null ? "" : fmtPct(a.pct)+" achieved";
-  requestAnimationFrame(function(){ setTimeout(function(){ bar.style.width = a.pct===null? "0%" : Math.min(100,a.pct*100)+"%"; }, reduced?0:60); });
+  document.getElementById("d-progress-wrap").style.display = (!completed && a.pct===null)?"none":"";
+  document.getElementById("d-progress-left").textContent = completed ? "Plantation — completed ✓ · target achieved" :
+    (a.pct===null ? "" : fmt(a.aot)+" of "+fmt(a.target)+" — "+a.targetKind);
+  document.getElementById("d-progress-right").textContent = (!completed && a.pct!==null) ? fmtPct(a.pct)+" achieved" : "";
+  requestAnimationFrame(function(){ setTimeout(function(){ bar.style.width = completed? "100%" : (a.pct===null? "0%" : Math.min(100,a.pct*100)+"%"); }, reduced?0:60); });
   var tg=document.getElementById("d-targets");
+  var remCell = completed ? '<div class="tcell hl"><b class="num">✓</b><span>Target achieved</span></div>' :
+    '<div class="tcell"><b class="num">'+(a.remaining===null?"—":fmt(a.remaining))+'</b><span>'+(a.target===null?"Remaining":"Remaining vs "+a.targetKind)+'</span></div>';
+  var pctCell = completed ? '<div class="tcell"><b class="num" style="font-size:16px;padding:4px 0">Completed ✓</b><span>Status</span></div>' :
+    '<div class="tcell"><b class="num">'+(a.pct===null?"—":fmtPct(a.pct))+'</b><span>% achieved</span></div>';
   tg.innerHTML =
     targetCell("Operational target (T2)", a.hasT2?a.t2:null, a.primaryKind==="T2")+
     targetCell("Patna target (T1)", a.hasT1?a.t1:null, a.primaryKind==="T1")+
     '<div class="tcell"><b class="num">'+fmt(a.cum)+'</b><span>Total made till date</span></div>'+
-    '<div class="tcell"><b class="num">'+(a.remaining===null?"—":fmt(a.remaining))+'</b><span>'+(a.target===null?"Remaining":"Remaining vs "+a.targetKind)+'</span></div>'+
+    remCell+
     '<div class="tcell"><b class="num">'+fmt(a.ip)+'</b><span>In progress</span></div>'+
     '<div class="tcell"><b class="num">'+fmt(a.ws)+'</b><span>Work started (AOT)</span></div>'+
-    '<div class="tcell"><b class="num">'+(a.pct===null?"—":fmtPct(a.pct))+'</b><span>% achieved</span></div>'+
+    pctCell+
     '<div class="tcell"><b class="num">'+rows.length+'</b><span>Department row'+(rows.length>1?"s":"")+'</span></div>';
   var note=document.getElementById("d-note");
   var notes=a.notes.slice();
+  if(a.t1Parked>0) notes.unshift("Patna target (department district figure): "+fmt(a.t1Parked)+" — this is the "+deptLabel(state.dept)+" department's district Patna figure; it counts in the department total, not as "+geo+"'s own target. "+geo+"'s own target is the operational target shown above.");
   if(a.t1District>0) notes.unshift("Patna target (district): "+fmt(a.t1District)+" — the district total for this component, shown as a reference only; it is not this block's own target and is not counted in the target above.");
   if(notes.length){ note.hidden=false; note.textContent="Sheet note: "+notes.join(" "); }
   else note.hidden=true;
@@ -1496,6 +1650,8 @@ function openDetail(comp, dept, geo){
        numbers read as a sheet-data check, not an app error. */
     var checkNote = r.aot>r.cum ?
       '<div class="dnote">Sheet check: FY achievement ('+fmt(r.aot)+') is more than cumulative ('+fmt(r.cum)+') for this row — the sheet\u2019s own figures disagree here; verify this row in the source sheet.</div>' : "";
+    var parkedNote = r.t1Parked ?
+      '<div class="dnote">The Patna target (T1) on this row is the department\u2019s district figure — it counts in the department total, not as '+r.geo+'\u2019s own target. This block\u2019s own target is its operational target (T2).</div>' : "";
     card.innerHTML =
       '<div class="top"><span class="dept-badge">'+r.dept+'</span><span class="src">Sheet: '+r.ss+'</span><span class="dgeo">'+r.geo+'</span></div>'+
       '<div class="dept-nums">'+
@@ -1505,52 +1661,218 @@ function openDetail(comp, dept, geo){
       '<div><b class="num">'+t1+'</b><span>Target T1</span></div>'+
       '<div><b class="num">'+fmt(r.ip)+'</b><span>In progress</span></div>'+
       '<div><b class="num" style="font-size:13px;padding-top:3px">'+r.st+'</b><span>Status in sheet</span></div>'+
-      '</div>'+(r.note?'<div class="dnote">'+r.note+'</div>':"")+checkNote;
+      '</div>'+(r.note?'<div class="dnote">'+r.note+'</div>':"")+checkNote+parkedNote;
     dl.appendChild(card);
+  });
+  renderNotesSection();
+  loadNotesForSheets(distinctSheets(rows), function(){
+    if(state.comp===comp && state.geo===geo && !document.getElementById("view-detail").hidden) renderNotesSection();
   });
   show("detail");
   commitNav({view:"detail", comp:comp, geo:geo, dept:dept||null});
 }
 function shadeFor(pct, frac){
-  var v = pct!==null ? Math.min(1,pct) : frac;
-  var l = 88 - v*46; /* 88% (pale) -> 42% (deep) */
+  var v = pct!==null ? Math.min(1,Math.max(0,pct)) : frac;
+  /* Smooth gradient for %-tiles: 0% = near-white pale (lightness 90),
+     ~50% = light green (66), 100% = the deep green (42). No-target tiles
+     keep the older till-date shading. */
+  var l = pct!==null ? (90 - v*48) : (88 - v*46);
   return "hsl(152 52% "+l.toFixed(0)+"% )";
 }
 function renderMap(comp, dept, selGeo){
   var places=placesFor(comp, dept);
   var aggs={}; var maxCum=0, maxAot=0;
-  places.forEach(function(p){ var a=aggRows(rowsForDept(comp, dept, p.geo)); aggs[p.geo]=a; if(a.cum>maxCum)maxCum=a.cum; if(a.aot>maxAot)maxAot=a.aot; });
+  places.forEach(function(p){ var a=aggRows(rowsForDept(comp, dept, p.geo), false, true); aggs[p.geo]=a; if(a.cum>maxCum)maxCum=a.cum; if(a.aot>maxAot)maxAot=a.aot; });
+  var completed=isCompletedComp(comp);
   var anyTarget = places.some(function(p){ return aggs[p.geo].pct!==null; });
   var mh=document.getElementById("map-hint"); if(!mh) return;
-  mh.textContent = anyTarget ?
-    "Stylised block grid — shaded by % of target achieved for "+(dept||"all departments")+". Tap a block to open its data." :
-    "No targets set for this component + department — shaded by total made till date. Tap a block to open its data.";
+  mh.textContent = completed ?
+    "Plantation is complete ✓ — every block shows its made and till-date numbers. Tap a block to open its data." :
+    (anyTarget ?
+    "Stylised block grid — shaded by % of target achieved for "+(dept||"all departments")+". Tiles are ordered by progress — highest first, so the blocks needing attention sit at the end. Tap a block to open its data." :
+    "No targets set for this component + department — shaded by total made till date. Tap a block to open its data.");
   var grid=document.getElementById("map-grid"); grid.innerHTML="";
-  var ordered = BLOCK_GRID.filter(function(g){ return aggs[g]; });
-  /* ULBs / any place not in BLOCK_GRID still gets a tile (e.g. UDHD places) */
-  places.forEach(function(p){ if(ordered.indexOf(p.geo)===-1) ordered.push(p.geo); });
-  ordered.forEach(function(g){
-    var a=aggs[g];
+  /* Order: %-tiles first, best % first (ties: more made, then name);
+     no-target tiles after them, most made first. Plantation tiles are
+     all "completed" and order by made. */
+  var entries=places.map(function(p){ return {geo:p.geo, a:aggs[p.geo]}; });
+  entries.sort(function(x,y){
+    var xp=completed?null:x.a.pct, yp=completed?null:y.a.pct;
+    if(xp!==null&&yp!==null&&yp!==xp) return yp-xp;
+    if(xp!==null&&yp===null) return -1;
+    if(xp===null&&yp!==null) return 1;
+    if(y.a.aot!==x.a.aot) return y.a.aot-x.a.aot;
+    return x.geo.localeCompare(y.geo);
+  });
+  entries.forEach(function(e){
+    var g=e.geo, a=e.a;
     var frac = maxCum>0 ? a.cum/maxCum : 0;
     var tile=document.createElement("button");
     tile.type="button"; tile.className="map-tile"+(g===selGeo?" sel":"");
-    tile.style.background=shadeFor(a.pct, frac);
-    if(a.pct!==null && a.pct>=0.75) tile.style.color="#eafaf0";
-    var tv = a.pct!==null ? fmtPct(a.pct) : fmt(a.aot);
-    var small = a.pct!==null ? "" : " made";
-    var tline = a.target!==null ? fmt(a.aot)+" made · target "+fmt(a.target)+leftSuffix(a) : fmt(a.cum)+" till date · no target";
-    tile.innerHTML='<span class="tn">'+g+'</span><span class="tv num">'+tv+'<small>'+small+'</small></span><span class="tt">'+tline+'</span>';
+    var badges=(rowsMoved(rowsForDept(comp, dept, g))?UP_BADGE:"")+
+      (blockNoteLines(comp, dept, g).length?'<span class="notebadge" role="img" aria-label="Has a note" title="Has a note">📝</span>':"");
+    if(completed){
+      tile.style.background=shadeFor(1,0);
+      tile.style.color="#eafaf0";
+      tile.innerHTML='<span class="tn">'+g+'</span><span class="tv num" style="font-size:15px">Completed ✓</span><span class="tt">'+fmt(a.aot)+' made this FY · '+fmt(a.cum)+' till date</span>'+badges;
+    } else {
+      tile.style.background=shadeFor(a.pct, frac);
+      var L = a.pct!==null ? 90-Math.min(1,Math.max(0,a.pct))*48 : 88-frac*46;
+      if(L<=56) tile.style.color="#eafaf0";
+      var tv = a.pct!==null ? fmtPct(a.pct) : fmt(a.aot);
+      var small = a.pct!==null ? "" : " made";
+      var tline = a.target!==null ? fmt(a.aot)+" made · target "+fmt(a.target)+leftSuffix(a) : fmt(a.cum)+" till date · no target";
+      tile.innerHTML='<span class="tn">'+g+'</span><span class="tv num">'+tv+'<small>'+small+'</small></span><span class="tt">'+tline+'</span>'+badges;
+    }
     tile.addEventListener("click", function(){ openDetail(comp, dept, g); });
     grid.appendChild(tile);
   });
-  document.getElementById("map-legend").innerHTML = anyTarget ?
-    '<span><i style="background:hsl(152 52% 84%)"></i>Just started</span><span><i style="background:hsl(152 52% 62%)"></i>Halfway</span><span><i style="background:hsl(152 52% 43%)"></i>Near / at target</span>' :
-    '<span><i style="background:hsl(152 52% 84%)"></i>Fewer till date</span><span><i style="background:hsl(152 52% 43%)"></i>Most till date</span>';
+  document.getElementById("map-legend").innerHTML = completed ?
+    '<span><i style="background:hsl(152 52% 42%)"></i>Completed ✓</span>' :
+    (anyTarget ?
+    '<span><i style="background:hsl(152 52% 42%)"></i>Dark = near / at target</span><span><i style="background:hsl(152 52% 66%)"></i>Light = halfway</span><span><i style="background:hsl(152 52% 93%)"></i>White = just started</span>' :
+    '<span><i style="background:hsl(152 52% 84%)"></i>Fewer till date</span><span><i style="background:hsl(152 52% 43%)"></i>Most till date</span>');
 }
+
+/* ---------- Plantation = completed (display override, sheet untouched) ---------- */
+function isCompletedComp(comp){ return comp==="Plantation"; }
+
+/* ---------- progress arrows vs the bell's baseline snapshot ----------
+   The bell already keeps a baseline in localStorage (jjhm_snapshot_v1:
+   per-row made-this-FY, refreshed when a Monday / Check-now check runs).
+   The arrows only READ that baseline — the bell's own logic is untouched.
+   Current made (summed over the rows in scope) greater than the baseline
+   sum for the same rows = progress since the last check = glowing ⬆.
+   No baseline yet (first use) = no arrows anywhere. */
+function baselineValues(){
+  var s=lsGet(SNAP_KEY);
+  return (s && s.values && typeof s.values==="object") ? s.values : null;
+}
+function rowsMoved(rows){
+  var base=baselineValues(); if(!base) return false;
+  var cur=0, old=0, any=false;
+  rows.forEach(function(r){
+    var k=snapKeyFor(r);
+    if(base[k]!==undefined && base[k]!==null){ any=true; cur+=r.aot; old+=Number(base[k])||0; }
+  });
+  return any && cur>old;
+}
+var UP_BADGE='<span class="upbadge" role="img" aria-label="Progress made since the last check" title="Progress since last check">⬆</span>';
+
+/* ---------- per-block notes, stored in the component's own sheet ----------
+   Master_Data rows carry Source_Sheet (e.g. "4.1 Soakpit (RDD)"). Notes
+   live in column M of that component sheet, on the row whose column D is
+   the geography name. Sheets are fetched as CSV via gviz (same relay
+   chain as the feedback log — the sandboxed frame's direct request is
+   CORS-blocked), parsed to {geography: noteText} and cached per sheet
+   for the session. A failed fetch simply means no notes show. */
+var notesCache={};   /* sheet name -> {geo: noteText} */
+var notesPending={}; /* sheet name -> Promise */
+function sheetKey(ss){ return String(ss||"").trim(); }
+function fetchSheetNotes(sheet){
+  if(notesCache[sheet]) return Promise.resolve(notesCache[sheet]);
+  if(notesPending[sheet]) return notesPending[sheet];
+  var url="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent(sheet);
+  var enc=encodeURIComponent(url);
+  var tries=[
+    function(){ return fetchText(url,15000); },
+    function(){ return fetchText("https://api.allorigins.win/raw?url="+enc,20000); },
+    function(){ return fetchText("https://corsproxy.link/?url="+enc,20000); },
+    function(){ return fetchText("https://api.codetabs.com/v1/proxy?quest="+url,20000); }
+  ];
+  var chain=Promise.reject(new Error("start"));
+  tries.forEach(function(run){
+    chain=chain.catch(function(){ return run().then(function(txt){
+      if(!txt || /^\s*</.test(txt)) throw new Error("not csv");
+      var grid=parseCSV(txt), map={};
+      grid.forEach(function(cells){
+        if(!cells||cells.length<4) return;
+        var geo=String(cells[3]===undefined?"":cells[3]).trim();   /* column D */
+        var note=cells.length>12?String(cells[12]||"").trim():""; /* column M */
+        if(geo&&note) map[geo]=note;
+      });
+      return map;
+    }); });
+  });
+  notesPending[sheet]=chain.then(function(map){
+    notesCache[sheet]=map; delete notesPending[sheet]; return map;
+  }, function(){ delete notesPending[sheet]; return {}; });
+  return notesPending[sheet];
+}
+function loadNotesForSheets(sheets, done){
+  if(!sheets.length){ if(done) done(); return; }
+  var pending=sheets.length;
+  sheets.forEach(function(s){ fetchSheetNotes(s).then(function(){ if(--pending===0 && done) done(); }); });
+}
+function distinctSheets(rows){
+  var out=[];
+  rows.forEach(function(r){ var s=sheetKey(r.ss); if(s && out.indexOf(s)===-1) out.push(s); });
+  return out;
+}
+/* The note lines for one block in the current scope: from the cached sheet
+   of every row for this component+geography (+department when chosen),
+   the cell split on newlines. Empty until the sheets have loaded. */
+function blockNoteLines(comp, dept, geo){
+  var rows=rowsFor(comp, geo);
+  if(dept) rows=rows.filter(function(r){ return r.dept===dept; });
+  var lines=[];
+  rows.forEach(function(r){
+    var m=notesCache[sheetKey(r.ss)];
+    if(m && m[geo]) m[geo].split(/\r?\n/).forEach(function(l){
+      l=l.trim(); if(l && lines.indexOf(l)===-1) lines.push(l);
+    });
+  });
+  return lines;
+}
+function renderNotesSection(){
+  var list=document.getElementById("notes-list"); if(!list) return;
+  var hint=document.getElementById("notes-hint");
+  var sheets=distinctSheets(detailRows());
+  if(hint) hint.textContent = sheets.length ?
+    "Saved in the "+sheets.join(", ")+" sheet"+(sheets.length>1?"s":"")+" — against "+state.geo :
+    "Notes for this block";
+  var lines=blockNoteLines(state.comp, state.dept, state.geo);
+  list.innerHTML = lines.length ?
+    lines.map(function(l){ return '<div class="note-line-item">🗒️ '+escHtml(l)+'</div>'; }).join("") :
+    '<div class="note-none">No notes yet for '+escHtml(state.geo)+' — add the first one below.</div>';
+}
+/* Save = one POST to the same Apps Script receiver the feedback form
+   uses, with {action:"note", ...}; the receiver appends the dated line
+   to column M of the block's row in that component sheet. On success the
+   sheet is re-fetched so the new note shows; on failure a plain error —
+   the note is NOT queued. */
+var noteSaveBtn=document.getElementById("note-save");
+if(noteSaveBtn) noteSaveBtn.addEventListener("click", function(){
+  var who=document.getElementById("note-who").value.trim();
+  var what=document.getElementById("note-what").value.trim();
+  var msg=document.getElementById("note-msg");
+  function showMsg(t, err){ msg.hidden=false; msg.textContent=t; msg.className="note-msg"+(err?" err":""); }
+  if(!who||!what){ showMsg("Please write who said it and what they said.", true); return; }
+  var rows=detailRows();
+  var sheet=rows.length?sheetKey(rows[0].ss):"";
+  if(!sheet){ showMsg("No component sheet found for this block — the note can't be saved.", true); return; }
+  noteSaveBtn.disabled=true; noteSaveBtn.textContent="Saving…";
+  fetch(FEEDBACK_ENDPOINT, { method:"POST", headers:{"Content-Type":"text/plain"},
+    body:JSON.stringify({action:"note", sheet:sheet, block:state.geo, who:who, what:what, date:todayInputValue()}) })
+    .then(function(res){ if(!res.ok) throw new Error("status "+res.status); return res.text(); })
+    .then(function(txt){
+      var ok=true;
+      try{ var j=JSON.parse(txt); if(j && j.ok===false) ok=false; }catch(e){}
+      if(!ok) throw new Error("receiver refused");
+      toast("Note saved to the "+sheet+" sheet ✓");
+      document.getElementById("note-who").value="";
+      document.getElementById("note-what").value="";
+      msg.hidden=true;
+      delete notesCache[sheet]; delete notesPending[sheet];
+      loadNotesForSheets([sheet], function(){ renderNotesSection(); });
+    })
+    .catch(function(){ showMsg("Could not save the note — check your connection and try again. The note was not saved.", true); })
+    .then(function(){ noteSaveBtn.disabled=false; noteSaveBtn.textContent="💾 Save note to the sheet"; });
+});
 
 /* ---------- screenshot card + copy ---------- */
 function summaryText(){
-  var a=aggRows(detailRows());
+  var a=aggRows(detailRows(), false, true);
   var lines=[
     "Jal Jeevan Hariyali Mission — Supaul District (FY 2026–27)",
     state.comp+" › "+deptLabel(state.dept)+" › "+state.geo,
@@ -1558,7 +1880,9 @@ function summaryText(){
     "Made this year (FY 2026–27): "+fmt(a.aot),
     "Total made till date: "+fmt(a.cum)
   ];
-  if(a.target!==null){
+  if(isCompletedComp(state.comp)){
+    lines.push("Status: Completed ✓");
+  } else if(a.target!==null){
     lines.push(a.targetKind+": "+fmt(a.target));
     lines.push("Remaining: "+fmt(a.remaining));
     lines.push("Achieved: "+fmtPct(a.pct));
@@ -1579,7 +1903,8 @@ function copyText(txt, msg){
   }
 }
 function openShot(){
-  var a=aggRows(detailRows());
+  var a=aggRows(detailRows(), false, true);
+  var completed=isCompletedComp(state.comp);
   document.getElementById("s-comp-place").textContent = compEmoji(state.comp)+" "+state.comp+"  ›  "+(state.dept||"All departments")+"  ›  "+state.geo;
   document.getElementById("s-main").textContent = fmt(a.aot);
   document.getElementById("s-main-label").textContent = metaFor(state.comp).short+" made this year · FY 2026–27";
@@ -1590,13 +1915,14 @@ function openShot(){
   if(a.hasT1) rowsHtml+='<div class="shot-row"><span class="rl">Patna target (T1)</span><span class="rv num">'+fmt(a.t1)+'</span></div>';
   if(a.t1District>0) rowsHtml+='<div class="shot-row"><span class="rl">Patna target (district)</span><span class="rv num">'+fmt(a.t1District)+'</span></div>';
   if(!a.hasT1 && !a.hasT2) rowsHtml+='<div class="shot-row"><span class="rl">Target</span><span class="rv" style="font-size:17px">No target set</span></div>';
-  if(a.remaining!==null) rowsHtml+='<div class="shot-row"><span class="rl">Remaining</span><span class="rv num blue">'+fmt(a.remaining)+'</span></div>';
+  if(a.remaining!==null && !completed) rowsHtml+='<div class="shot-row"><span class="rl">Remaining</span><span class="rv num blue">'+fmt(a.remaining)+'</span></div>';
   if(a.ip>0) rowsHtml+='<div class="shot-row"><span class="rl">In progress</span><span class="rv num">'+fmt(a.ip)+'</span></div>';
   document.getElementById("s-rows").innerHTML=rowsHtml;
-  document.getElementById("s-pct").textContent = a.pct===null ? "—" : fmtPct(a.pct);
-  document.getElementById("s-pct-label").textContent = a.pct===null ? "No target set for this place in the sheet" :
-    "achieved — "+fmt(a.aot)+" of "+fmt(a.target)+" ("+a.targetKind+")";
-  document.getElementById("s-bar").style.width = a.pct===null? "0%" : Math.min(100,a.pct*100)+"%";
+  document.getElementById("s-pct").textContent = completed ? "✓" : (a.pct===null ? "—" : fmtPct(a.pct));
+  document.getElementById("s-pct-label").textContent = completed ? "Plantation — completed ✓ · target achieved" :
+    (a.pct===null ? "No target set for this place in the sheet" :
+    "achieved — "+fmt(a.aot)+" of "+fmt(a.target)+" ("+a.targetKind+")");
+  document.getElementById("s-bar").style.width = completed? "100%" : (a.pct===null? "0%" : Math.min(100,a.pct*100)+"%");
   show("shot");
   commitNav({view:"shot", comp:state.comp, geo:state.geo, dept:state.dept});
 }
@@ -1651,7 +1977,7 @@ function fitFont(ctx,text,weight,size,maxW){
   while(size>22 && ctx.measureText(text).width>maxW){ size-=4; ctx.font=weight+" "+size+"px "+fam; }
 }
 function drawShareCard(logo){
-  var a=aggRows(detailRows());
+  var a=aggRows(detailRows(), false, true);
   var W=1080, H=1350, X=70, RW=W-140;
   var cv=document.createElement("canvas"); cv.width=W; cv.height=H;
   var ctx=cv.getContext("2d");
@@ -1701,7 +2027,18 @@ function drawShareCard(logo){
   fitFont(ctx,fmt(a.aot),900,230,RW);
   ctx.fillText(fmt(a.aot),X,838);
   var y;
-  if(a.target!==null){
+  if(isCompletedComp(state.comp)){
+    /* Plantation = completed: no % of the district Patna figure anywhere —
+       a Completed ✓ line and a full bar; made / till-date stay as data. */
+    ctx.fillStyle="#0b5d3b";
+    fitFont(ctx,"Completed ✓ — target achieved",900,72,RW);
+    ctx.fillText("Completed ✓ — target achieved",X,936);
+    ctx.fillStyle="#e7f0e9"; rrPath(ctx,X,986,RW,36,18); ctx.fill();
+    var pgc=ctx.createLinearGradient(X,0,X+RW,0);
+    pgc.addColorStop(0,"#12805c"); pgc.addColorStop(1,"#0b7bab");
+    ctx.fillStyle=pgc; rrPath(ctx,X,986,RW,36,18); ctx.fill();
+    y=1140;
+  } else if(a.target!==null){
     ctx.fillStyle="#0e241a";
     var tl="of target "+fmt(a.target)+(a.pct>=1 ? " · target achieved ✓" : " · "+fmt(a.remaining)+" left");
     fitFont(ctx,tl,700,54,RW);
@@ -1960,7 +2297,7 @@ function setLiveUI(stateName){
   }
 }
 function applyLiveRows(rows){
-  ROWS=rows;
+  ROWS=markParkedT1(rows);
   renderHome();
   var onPlaces=!document.getElementById("view-places").hidden;
   var onDepts=!document.getElementById("view-depts").hidden;
