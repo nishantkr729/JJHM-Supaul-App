@@ -593,10 +593,21 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
   border:1px solid rgba(6,57,42,.25); border-radius:999px; padding:3px 6px; pointer-events:none;
 }
 .map-tile .tn{padding-right:24px}
-.dept-tile.on-dark{color:#eafaf0; border-color:rgba(6,57,42,.3)}
-.dept-tile.on-dark .dp{color:#ffffff}
-.dept-tile.on-dark .dm{color:#d7f3e1}
-.dept-tile.on-dark .dc small{color:#b9e8cc}
+/* BLACK TEXT ON EVERY SHADE: a tile carrying the green gradient (class
+   "shaded") always uses near-black text for its name, big % and detail
+   lines — on the palest tile AND on the darkest green alike. The text
+   colour never switches to white, so every tile stays readable in both
+   colour schemes (the gradient is an inline background, while the theme
+   text colour would otherwise turn near-white in dark mode). */
+.dept-tile.shaded{color:#0e241a}
+.dept-tile.shaded .dc{color:#0e241a}
+.dept-tile.shaded .dp{color:#0e241a}
+.dept-tile.shaded .dm{color:#24382d}
+.dept-tile.shaded .dc small{color:#24382d}
+/* block tiles are the positioning context for their own ⬆ / 📝 badges —
+   without this the badges anchor to some far ancestor and float over the
+   grid instead of sitting inside the tile */
+.map-tile{position:relative}
 .notes-card{border:1.5px solid var(--line); border-radius:15px; padding:15px; background:var(--surface); margin-top:12px}
 .note-line-item{font-size:14.5px; line-height:1.55; padding:9px 11px; background:var(--surface2); border:1px solid var(--line); border-radius:11px; margin-top:8px}
 .note-none{font-size:14px; color:var(--muted); font-weight:600; padding:6px 0 2px}
@@ -607,6 +618,17 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
 .note-msg{margin-top:12px; font-size:14.5px; line-height:1.5; font-weight:700; color:var(--green); background:var(--chip); border:1.5px solid var(--line2); border-radius:11px; padding:10px 12px}
 @media (prefers-color-scheme: dark){.note-msg{color:var(--leaf)}}
 .note-msg.err{color:var(--red); background:var(--red-soft)}
+
+/* ---------- "This week's progress" list (under the progress graphs) ---------- */
+.weekly-card{margin-top:14px;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:4px 14px 8px;box-shadow:var(--shadow)}
+.weekly-head{font-size:15.5px;font-weight:900;padding:10px 0 2px}
+.weekly-row{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}
+.weekly-main{font-size:14.5px;font-weight:700}
+.weekly-main b{font-weight:900}
+.weekly-fig{font-size:14px;font-weight:900;color:var(--green)}
+@media (prefers-color-scheme: dark){.weekly-fig{color:var(--leaf)}}
+.weekly-date{font-size:12.5px;font-weight:700;color:var(--muted);margin-left:auto;white-space:nowrap}
+.weekly-x{flex:none;width:34px;height:34px;min-height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--surface2);color:var(--ink2);font-size:13px;font-weight:900;display:grid;place-items:center;padding:0;line-height:1}
 
 </style>
 </head>
@@ -676,6 +698,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
     <span class="hint" id="home-graph-hint"></span>
   </div>
   <div class="graph" id="home-comp-graph"></div>
+  <div id="home-weekly"></div>
   <div class="pace-card" id="home-pace"></div>
 
   <footer>Source: live Google Sheet — JJHM_26-27 Master_Data, District Supaul, FY 2026–27 (built-in saved copy of 228 rows is used only if the sheet can't be reached). “Made this FY” = Achievement (AOT) in 2026–27. Targets: T1 = Patna target, T2 = Operational target. The primary target is the Patna target (T1) wherever one is set; only where there is no Patna target does the Operational target (T2) become primary. Where the sheet sets neither, the app says “No target set”. <a href="https://docs.google.com/spreadsheets/d/1EPtBeTEZSgZamkM3NJTrK0jY_r9B16IjGGNEcJYY5l0/edit?usp=sharing" target="_blank" rel="noopener">Open the Google Sheet</a> to edit the data — the app picks up changes on next load or Refresh.</footer>
@@ -730,6 +753,7 @@ footer{margin-top:44px; border-top:1px solid var(--line); padding-top:16px; colo
   <div class="map-legend" id="map-legend"></div>
   <div class="sec-head"><h2>Progress toward target</h2><span class="hint" id="graph-hint"></span></div>
   <div class="graph" id="place-graph"></div>
+  <div id="place-weekly"></div>
 </main>
 
 <!-- ============ VIEW: DETAIL ============ -->
@@ -1243,6 +1267,7 @@ function renderHome(){
   });
   setHeroStats();
   renderHomeGraph();
+  renderWeeklyProgress();
 }
 /* Front-page graph: every component's achievement vs its target, plus the
    "constant incline" — the ideal steady climb from 0% in April to 100% in
@@ -1373,14 +1398,14 @@ function openDepts(comp){
   var comb=document.createElement("button");
   comb.type="button"; comb.className="dept-tile wide";
   if(completed){
-    comb.style.background=shadeFor(1,0); comb.classList.add("on-dark");
+    comb.style.background=shadeFor(1,0); comb.classList.add("shaded");
     comb.innerHTML=(rowsMoved(compRows)?UP_BADGE:'')+'<span class="dc">ALL <small>All departments (combined)</small></span>'+
       '<span class="dp num" style="font-size:22px">Completed ✓</span>'+
       '<span class="dm">'+fmt(aAll.aot)+' made this FY · '+fmt(aAll.cum)+' till date · '+placesFor(comp,null).length+' places</span>';
   } else {
     if(aAll.pct!==null){
       comb.style.background=shadeFor(aAll.pct,0);
-      if(90-Math.min(1,Math.max(0,aAll.pct))*48<=56) comb.classList.add("on-dark");
+      comb.classList.add("shaded");
     }
     comb.innerHTML=(rowsMoved(compRows)?UP_BADGE:'')+'<span class="dc">ALL <small>All departments (combined)</small></span>'+
       '<span class="dp num">'+(aAll.pct!==null?fmtPct(aAll.pct):fmt(aAll.aot))+'</span>'+
@@ -1418,7 +1443,7 @@ function openDepts(comp){
          (order unchanged — she navigates by department code). Plantation
          departments get the completed dark-green style instead. */
       if(completed){
-        btn.style.background=shadeFor(1,0); btn.classList.add("on-dark");
+        btn.style.background=shadeFor(1,0); btn.classList.add("shaded");
         btn.innerHTML=(rowsMoved(info.rows)?UP_BADGE:'')+'<span class="dc">'+dept+'</span>'+
           '<span class="dp num" style="font-size:20px">Completed ✓</span>'+
           '<span class="dm">'+fmt(a.aot)+' made this FY</span>'+
@@ -1426,7 +1451,7 @@ function openDepts(comp){
       } else {
         if(a.pct!==null){
           btn.style.background=shadeFor(a.pct,0);
-          if(90-Math.min(1,Math.max(0,a.pct))*48<=56) btn.classList.add("on-dark");
+          btn.classList.add("shaded");
         }
         btn.innerHTML=(rowsMoved(info.rows)?UP_BADGE:'')+'<span class="dc">'+dept+'</span>'+
           '<span class="dp num">'+(a.pct!==null?fmtPct(a.pct):fmt(a.aot))+'</span>'+
@@ -1582,9 +1607,11 @@ function renderGraph(comp, dept){
     "");
   if(!items.length){
     wrap.innerHTML='<div class="empty-msg" style="margin-top:0">No places are listed for this component + department yet.</div>';
+    renderWeeklyProgress();
     return;
   }
   wrap.innerHTML=items.map(function(x){ return isCompletedComp(comp) ? graphBarCompletedHtml(x.label, x.a) : graphBarHtml(x.label, x.a, pace); }).join("");
+  renderWeeklyProgress();
 }
 var backToDeptsBtn=document.getElementById("back-to-depts"); if(backToDeptsBtn) backToDeptsBtn.addEventListener("click", function(){ navBack(); });
 
@@ -1713,12 +1740,9 @@ function renderMap(comp, dept, selGeo){
       (blockNoteLines(comp, dept, g).length?'<span class="notebadge" role="img" aria-label="Has a note" title="Has a note">📝</span>':"");
     if(completed){
       tile.style.background=shadeFor(1,0);
-      tile.style.color="#eafaf0";
       tile.innerHTML='<span class="tn">'+g+'</span><span class="tv num" style="font-size:15px">Completed ✓</span><span class="tt">'+fmt(a.aot)+' made this FY · '+fmt(a.cum)+' till date</span>'+badges;
     } else {
       tile.style.background=shadeFor(a.pct, frac);
-      var L = a.pct!==null ? 90-Math.min(1,Math.max(0,a.pct))*48 : 88-frac*46;
-      if(L<=56) tile.style.color="#eafaf0";
       var tv = a.pct!==null ? fmtPct(a.pct) : fmt(a.aot);
       var small = a.pct!==null ? "" : " made";
       var tline = a.target!==null ? fmt(a.aot)+" made · target "+fmt(a.target)+leftSuffix(a) : fmt(a.cum)+" till date · no target";
@@ -1737,27 +1761,134 @@ function renderMap(comp, dept, selGeo){
 /* ---------- Plantation = completed (display override, sheet untouched) ---------- */
 function isCompletedComp(comp){ return comp==="Plantation"; }
 
-/* ---------- progress arrows vs the bell's baseline snapshot ----------
-   The bell already keeps a baseline in localStorage (jjhm_snapshot_v1:
-   per-row made-this-FY, refreshed when a Monday / Check-now check runs).
-   The arrows only READ that baseline — the bell's own logic is untouched.
-   Current made (summed over the rows in scope) greater than the baseline
-   sum for the same rows = progress since the last check = glowing ⬆.
-   No baseline yet (first use) = no arrows anywhere. */
-function baselineValues(){
-  var s=lsGet(SNAP_KEY);
-  return (s && s.values && typeof s.values==="object") ? s.values : null;
+/* ---------- weekly progress tracker (drives the ⬆ arrows + the
+   "This week's progress" lists) ----------
+   A dedicated store (jjhm_progress_v1), separate from the bell's
+   snapshot — the bell keeps using jjhm_snapshot_v1 exactly as before.
+   The store holds: per-row last-seen made-this-FY ("values"), the
+   progress entries, and a "dismissed" map (row key -> the made value
+   of the rise that was closed, so that same rise never comes back).
+   SEEDING (first run only): values come from the bell's snapshot if
+   one exists on this device, otherwise from the live values of that
+   first load — seeding itself creates NO entries.
+   On every load with live data (updateProgressTracker, called from the
+   live-load success path BEFORE the views re-render): a row whose live
+   made is above its stored made gains a progress entry {increase,
+   newMade, firstDate: today}; a row that already has an active entry
+   and rises again grows that entry's increase/newMade but KEEPS its
+   original firstDate. Stored made is then updated to the live values.
+   An entry is ACTIVE for exactly one week: while today - firstDate < 7
+   days and it has not been dismissed. Expired entries are pruned.
+   Arrows read the ACTIVE entries only: a block tile while its own row
+   has one, a department tile while any of its rows (this component)
+   has one, a component tile (picker + front header) while any row of
+   the component has one. */
+var PROG_KEY = "jjhm_progress_v1";
+function loadProgress(){
+  var p=lsGet(PROG_KEY);
+  if(!p || typeof p!=="object") return null;
+  return {
+    values:(p.values && typeof p.values==="object") ? p.values : {},
+    entries:Array.isArray(p.entries) ? p.entries : [],
+    dismissed:(p.dismissed && typeof p.dismissed==="object") ? p.dismissed : {}
+  };
 }
-function rowsMoved(rows){
-  var base=baselineValues(); if(!base) return false;
-  var cur=0, old=0, any=false;
-  rows.forEach(function(r){
-    var k=snapKeyFor(r);
-    if(base[k]!==undefined && base[k]!==null){ any=true; cur+=r.aot; old+=Number(base[k])||0; }
+function saveProgress(p){ lsSet(PROG_KEY, p); }
+function daysSinceDateStr(s){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));
+  if(!m) return 999;
+  var first=new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
+  var now=new Date();
+  var today=new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((today-first)/86400000);
+}
+function activeProgressEntries(){
+  var store=loadProgress(); if(!store) return [];
+  var kept=store.entries.filter(function(e){
+    if(!e || !e.key) return false;
+    if(daysSinceDateStr(e.firstDate)>=7) return false; /* one week only — then it is gone */
+    if(store.dismissed[e.key]!==undefined && e.newMade<=store.dismissed[e.key]) return false;
+    return true;
   });
-  return any && cur>old;
+  if(kept.length!==store.entries.length){ store.entries=kept; saveProgress(store); }
+  return kept;
 }
-var UP_BADGE='<span class="upbadge" role="img" aria-label="Progress made since the last check" title="Progress since last check">⬆</span>';
+function updateProgressTracker(liveRows){
+  var store=loadProgress();
+  if(!store){
+    var seed={};
+    var snap=lsGet(SNAP_KEY);
+    if(snap && snap.values && typeof snap.values==="object"){
+      Object.keys(snap.values).forEach(function(k){ seed[k]=Number(snap.values[k])||0; });
+    } else {
+      liveRows.forEach(function(r){ seed[snapKeyFor(r)]=r.aot; });
+    }
+    saveProgress({values:seed, entries:[], dismissed:{}});
+    return;
+  }
+  var today=todayDateStr();
+  store.entries=store.entries.filter(function(e){ return e && daysSinceDateStr(e.firstDate)<7; });
+  liveRows.forEach(function(r){
+    var k=snapKeyFor(r), live=r.aot;
+    var stored=store.values[k];
+    if(stored===undefined || stored===null){ store.values[k]=live; return; }
+    if(live>stored){
+      var delta=live-stored, ex=null;
+      store.entries.forEach(function(e){ if(e.key===k) ex=e; });
+      if(ex){ ex.increase+=delta; ex.newMade=live; }
+      else if(!(store.dismissed[k]!==undefined && live<=store.dismissed[k])){
+        store.entries.push({key:k, comp:r.comp, dept:r.dept, geo:r.geo, increase:delta, newMade:live, firstDate:today});
+      }
+    }
+    store.values[k]=live;
+  });
+  saveProgress(store);
+}
+function dismissProgressEntry(key){
+  var store=loadProgress(); if(!store) return;
+  store.entries.forEach(function(e){ if(e.key===key) store.dismissed[key]=e.newMade; });
+  store.entries=store.entries.filter(function(e){ return e.key!==key; });
+  saveProgress(store);
+  rerenderViews();
+  toast("Update closed — it won't come back for this rise");
+}
+/* "Moved" = at least one row in scope has an ACTIVE weekly-progress
+   entry. All tile ⬆ badges (block, department, component, header) go
+   through this one check. */
+function rowsMoved(rows){
+  var act=activeProgressEntries(); if(!act.length) return false;
+  var keys={};
+  act.forEach(function(e){ keys[e.key]=1; });
+  return rows.some(function(r){ return !!keys[snapKeyFor(r)]; });
+}
+var UP_BADGE='<span class="upbadge" role="img" aria-label="Progress this week" title="Progress this week">⬆</span>';
+/* The "This week's progress" list — one row per active entry, shown
+   under the Step 3 "Progress toward target" graph and under the front
+   page's "All targets" graph. No active entries = no box at all. Each
+   row's ✕ dismisses that rise for good (its arrow goes too). */
+function renderWeeklyProgress(){
+  var entries=activeProgressEntries().slice().sort(function(x,y){
+    if(x.firstDate!==y.firstDate) return y.firstDate<x.firstDate?-1:1;
+    if(y.increase!==x.increase) return y.increase-x.increase;
+    return String(x.geo).localeCompare(String(y.geo));
+  });
+  ["home-weekly","place-weekly"].forEach(function(id){
+    var box=document.getElementById(id); if(!box) return;
+    if(!entries.length){ box.innerHTML=""; return; }
+    box.innerHTML='<div class="weekly-card"><div class="weekly-head">📈 This week&rsquo;s progress</div>'+
+      entries.map(function(e){
+        return '<div class="weekly-row">'+
+          '<span class="weekly-main"><b>'+escHtml(e.geo)+'</b> · '+escHtml(e.comp)+' · '+escHtml(e.dept)+'</span>'+
+          '<span class="weekly-fig num">+'+fmt(e.increase)+' made (now '+fmt(e.newMade)+')</span>'+
+          '<span class="weekly-date">'+escHtml(fmtRemindDate(e.firstDate))+'</span>'+
+          '<button type="button" class="weekly-x" data-dismiss-key="'+escHtml(e.key)+'" aria-label="Close this update" title="Close this update">✕</button>'+
+        '</div>';
+      }).join("")+'</div>';
+    box.querySelectorAll("[data-dismiss-key]").forEach(function(b){
+      b.addEventListener("click", function(){ dismissProgressEntry(b.getAttribute("data-dismiss-key")); });
+    });
+  });
+}
 
 /* ---------- per-block notes, stored in the component's own sheet ----------
    Master_Data rows carry Source_Sheet (e.g. "4.1 Soakpit (RDD)"). Notes
@@ -2318,6 +2449,13 @@ function setLiveUI(stateName){
 }
 function applyLiveRows(rows){
   ROWS=markParkedT1(rows);
+  rerenderViews();
+}
+/* Re-render the home view plus whichever view is currently on screen,
+   in place (no navigation change) — used after live data lands and
+   after a weekly-progress entry is dismissed, so arrows and the
+   "This week's progress" lists update everywhere at once. */
+function rerenderViews(){
   renderHome();
   var onPlaces=!document.getElementById("view-places").hidden;
   var onDepts=!document.getElementById("view-depts").hidden;
@@ -2347,6 +2485,10 @@ function loadLiveData(manual){
     liveBusy=false; liveLoaded=true; lastFetchAt=new Date();
     btn.classList.remove("busy");
     document.getElementById("refresh-label").textContent="Refresh";
+    /* Weekly progress tracker first (seed / compare / record rises
+       against the stored made values), THEN render, so the ⬆ arrows
+       and "This week's progress" lists reflect this load's rises. */
+    try{ updateProgressTracker(rows); }catch(e){}
     applyLiveRows(rows);
     setLiveUI("live");
     onLiveDataReady();
